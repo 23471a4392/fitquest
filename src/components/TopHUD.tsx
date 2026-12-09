@@ -1,7 +1,8 @@
 import React from 'react';
 import type { ActivePowerUp, PlayerProfile } from '../types/game';
 import { calculateBMI, getBMICategory, getBMICategoryMeta, formatWeight, formatScore, formatDistance } from '../utils/gameLogic';
-import { Heart, Zap, Pause, Volume2, VolumeX, Music, Flame, Award } from 'lucide-react';
+import { getRealtimeCoachMessage } from '../coaching/aiFitnessCoach';
+import { Heart, Zap, Pause, Volume2, VolumeX, Music, Flame, Award, Radio } from 'lucide-react';
 
 interface TopHUDProps {
   player: PlayerProfile;
@@ -12,6 +13,8 @@ interface TopHUDProps {
   distance: number;
   targetDistance: number;
   activePowerUps: ActivePowerUp[];
+  healthyCount?: number;
+  junkCount?: number;
   comboStreak?: number;
   comboMultiplier?: number;
   elapsedSeconds?: number;
@@ -31,6 +34,8 @@ export const TopHUD: React.FC<TopHUDProps> = ({
   distance,
   targetDistance,
   activePowerUps,
+  healthyCount = 0,
+  junkCount = 0,
   comboStreak = 0,
   comboMultiplier = 1.0,
   elapsedSeconds = 0,
@@ -45,6 +50,13 @@ export const TopHUD: React.FC<TopHUDProps> = ({
   const meta = getBMICategoryMeta(bmiCategory);
   const progressPercent = Math.min(100, Math.max(0, (distance / targetDistance) * 100));
   const weightDelta = Math.round((currentWeight - player.currentWeightKg) * 100) / 100;
+  const coachAlert = getRealtimeCoachMessage(healthyCount, junkCount, energy, health);
+  const coachStyle =
+    coachAlert.urgency === 'critical'
+      ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+      : coachAlert.urgency === 'warning'
+      ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+      : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
 
   return (
     <div className="w-full flex flex-col gap-2.5 mb-3 select-none">
@@ -208,6 +220,24 @@ export const TopHUD: React.FC<TopHUDProps> = ({
             style={{ width: `${progressPercent}%` }}
           />
         </div>
+      </div>
+
+      {/* Live AI Coach Telemetry Banner */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={`rounded-xl border px-3.5 py-2 flex items-center justify-between gap-3 text-xs ${coachStyle}`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Radio size={14} className="shrink-0 animate-pulse" />
+          <span className="font-bold uppercase tracking-wider text-[10px] shrink-0">
+            Coach ({coachAlert.category}):
+          </span>
+          <span className="truncate font-medium">{coachAlert.message}</span>
+        </div>
+        <span className="hidden md:inline text-[10px] opacity-85 shrink-0">
+          {coachAlert.actionableStep}
+        </span>
       </div>
 
       {/* Active Powerups Row */}

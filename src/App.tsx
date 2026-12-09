@@ -508,6 +508,8 @@ export function App() {
               distance={liveStats.distance}
               targetDistance={selectedLevel.targetDistanceMeters}
               activePowerUps={liveStats.activePowerUps}
+              healthyCount={liveStats.healthyCount}
+              junkCount={liveStats.junkCount}
               comboStreak={liveStats.comboStreak}
               comboMultiplier={liveStats.comboMultiplier}
               elapsedSeconds={liveStats.elapsedSeconds}
