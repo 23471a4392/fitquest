@@ -14,6 +14,8 @@ import type {
 import { HEALTHY_FOODS, JUNK_FOODS, OBSTACLES, POWER_UPS } from '../data/gameConstants';
 import { soundEngine } from '../utils/audioSystem';
 import { simulateWeightChange } from '../utils/gameLogic';
+import { updateCombo, type ComboState } from '../engine/comboSystem';
+import { getWeatherForLevel } from '../engine/weatherSystem';
 import confetti from 'canvas-confetti';
 
 interface GameCanvasProps {
@@ -35,6 +37,8 @@ interface GameCanvasProps {
     waterBoostCount: number;
     shieldBlocksCount: number;
     elapsedSeconds: number;
+    comboStreak: number;
+    comboMultiplier: number;
   }) => void;
   onGoalReached: (finalStats: {
     finalWeight: number;
@@ -111,6 +115,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     powerUpsCount: 0,
     waterBoostCount: 0,
     shieldBlocksCount: 0,
+    combo: {
+      currentStreak: 0,
+      multiplier: 1.0,
+      maxCombo: 0,
+      lastCollectTimestamp: 0,
+    } as ComboState,
     entities: [] as SpawnedEntity[],
     particles: [] as Particle[],
     floatingTexts: [] as FloatingText[],
@@ -391,7 +401,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               if (entity.kind === 'healthy_food') {
                 const food = entity.data as FoodItemDefinition;
                 s.healthyCount++;
-                s.score += food.scoreDelta;
+                s.combo = updateCombo(s.combo, true);
+                const boostedPoints = Math.round(food.scoreDelta * s.combo.multiplier);
+                s.score += boostedPoints;
                 s.health = Math.min(100, s.health + food.healthDelta);
                 s.energy = Math.min(100, s.energy + food.energyDelta);
                 s.currentWeight = simulateWeightChange(
@@ -404,8 +416,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
                 soundEngine.playHealthyCollect();
                 addParticles(canvas.width / 2 + entity.lane * 130, canvas.height * 0.72, '#84cc16', 15);
+                const comboTag = s.combo.multiplier > 1 ? ` [${s.combo.multiplier}x]` : '';
                 addFloatingText(
-                  `+${food.scoreDelta} 🥗 Healthy Boost! (${food.weightDelta}kg)`,
+                  `+${boostedPoints}${comboTag} 🥗 Healthy Boost! (${food.weightDelta}kg)`,
                   '#a3e635',
                   canvas.width / 2 + entity.lane * 110,
                   canvas.height * 0.68
@@ -413,6 +426,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
               } else if (entity.kind === 'junk_food') {
                 const food = entity.data as FoodItemDefinition;
                 s.junkCount++;
+                s.combo = updateCombo(s.combo, false);
                 s.score = Math.max(0, s.score + food.scoreDelta);
                 s.health = Math.max(0, s.health + food.healthDelta);
                 s.energy = Math.max(0, s.energy + food.energyDelta);
@@ -468,6 +482,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 } else {
                   // Direct Collision hit
                   s.obstaclesCount++;
+                  s.combo = updateCombo(s.combo, false);
                   s.health = Math.max(0, s.health - obstacle.healthPenalty);
                   s.energy = Math.max(0, s.energy - obstacle.energyPenalty);
                   s.score = Math.max(0, s.score - obstacle.scorePenalty);
@@ -549,12 +564,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           waterBoostCount: s.waterBoostCount,
           shieldBlocksCount: s.shieldBlocksCount,
           elapsedSeconds: Math.round(s.activeElapsedMs / 1000),
+          comboStreak: s.combo.currentStreak,
+          comboMultiplier: s.combo.multiplier,
         });
       }
 
       // --- CANVAS RENDERING (2.5D Perspective Athletic Track) ---
       const W = canvas.width;
       const H = canvas.height;
+      const weather = getWeatherForLevel(level.environment);
 
       ctx.save();
 
@@ -564,11 +582,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
       }
 
-      // 1. Sky & Horizon Gradient (Athletic deep emerald / obsidian)
+      // 1. Sky & Horizon Gradient (Level-adaptive atmosphere)
       const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.45);
-      skyGrad.addColorStop(0, '#061a12');
-      skyGrad.addColorStop(0.5, '#0b261b');
-      skyGrad.addColorStop(1, '#113324');
+      skyGrad.addColorStop(0, weather.skyGradientTop);
+      skyGrad.addColorStop(0.6, weather.skyGradientBottom);
+      skyGrad.addColorStop(1, weather.skyGradientBottom);
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, W, H * 0.45);
 

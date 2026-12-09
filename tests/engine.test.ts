@@ -1,0 +1,51 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { updateCameraSpring } from '../src/engine/cameraController';
+import { updateCombo } from '../src/engine/comboSystem';
+import { createPhysicsBody, updatePhysics } from '../src/engine/physicsEngine';
+import { generateTrackSegments } from '../src/engine/trackGenerator';
+import { getWeatherForLevel } from '../src/engine/weatherSystem';
+
+describe('FitQuest Game Engine Integration', () => {
+  it('progressively scales combo multipliers and resets on junk food', () => {
+    let combo = { currentStreak: 0, multiplier: 1.0, maxCombo: 0, lastCollectTimestamp: 0 };
+    for (let i = 0; i < 10; i++) {
+      combo = updateCombo(combo, true);
+    }
+    expect(combo.currentStreak).toBe(10);
+    expect(combo.multiplier).toBe(1.5);
+    expect(combo.maxCombo).toBe(10);
+
+    const broken = updateCombo(combo, false);
+    expect(broken.currentStreak).toBe(0);
+    expect(broken.multiplier).toBe(1.0);
+    expect(broken.maxCombo).toBe(10);
+  });
+
+  it('returns distinct athletic weather palettes per level environment', () => {
+    const park = getWeatherForLevel('park');
+    const city = getWeatherForLevel('city');
+    const marathon = getWeatherForLevel('marathon');
+    expect(park.theme).toBe('morning_park');
+    expect(city.theme).toBe('sunset_city');
+    expect(marathon.theme).toBe('neon_night');
+    expect(park.skyGradientTop).not.toBe(city.skyGradientTop);
+  });
+
+  it('updates 3D physics body jump arc and camera FOV spring', () => {
+    const body = createPhysicsBody({ x: 0, y: 1, z: 0 });
+    body.velocity.y = 5;
+    body.isGrounded = false;
+    updatePhysics(body, 0.016);
+    expect(body.position.y).toBeGreaterThan(0);
+
+    const cam = updateCameraSpring({ x: 0, y: 2, fovMultiplier: 1.0, shakeMagnitude: 4 }, 10, true, 0.05);
+    expect(cam.x).toBeGreaterThan(0);
+    expect(cam.fovMultiplier).toBeGreaterThan(1.0);
+  });
+
+  it('generates procedural track segments covering requested distance', () => {
+    const segs = generateTrackSegments(1000);
+    expect(segs.length).toBe(40);
+  });
+});

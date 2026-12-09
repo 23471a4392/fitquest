@@ -75,6 +75,8 @@ export function App() {
     waterBoostCount: 0,
     shieldBlocksCount: 0,
     elapsedSeconds: 0,
+    comboStreak: 0,
+    comboMultiplier: 1.0,
   });
 
   const [gameSummary, setGameSummary] = useState<GameSummary | null>(null);
@@ -142,6 +144,8 @@ export function App() {
       waterBoostCount: 0,
       shieldBlocksCount: 0,
       elapsedSeconds: 0,
+      comboStreak: 0,
+      comboMultiplier: 1.0,
     });
     setIsPaused(false);
     setGameKey((k) => k + 1);
@@ -165,6 +169,8 @@ export function App() {
       waterBoostCount: 0,
       shieldBlocksCount: 0,
       elapsedSeconds: 0,
+      comboStreak: 0,
+      comboMultiplier: 1.0,
     });
     setIsPaused(false);
     setGameKey((k) => k + 1);
@@ -186,6 +192,8 @@ export function App() {
       waterBoostCount: number;
       shieldBlocksCount: number;
       elapsedSeconds: number;
+      comboStreak: number;
+      comboMultiplier: number;
     }) => {
       setLiveStats(stats);
     },
@@ -449,6 +457,9 @@ export function App() {
               distance={liveStats.distance}
               targetDistance={selectedLevel.targetDistanceMeters}
               activePowerUps={liveStats.activePowerUps}
+              comboStreak={liveStats.comboStreak}
+              comboMultiplier={liveStats.comboMultiplier}
+              elapsedSeconds={liveStats.elapsedSeconds}
               soundEnabled={settings.soundEnabled}
               musicEnabled={settings.musicEnabled}
               onToggleSound={handleToggleSound}
