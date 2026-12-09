@@ -7,29 +7,32 @@
 
 | Metric | Initial Verified Baseline | Current Verified Value | Target | Status |
 | :--- | :---: | :---: | :---: | :--- |
-| **Production LOC (`src/`)** | 57,971 | 58,621 | > 50,000 | PASS |
-| **Total Git Commits (`main`)** | 21 | 41 (after PR #14 merge) | >= 100 | IN PROGRESS |
-| **Total GitHub PRs** | 4 | 14 (PR #1–#14) | >= 100 | IN PROGRESS |
-| **Merged PRs** | 4 | 14 | >= 100 | IN PROGRESS |
+| **Production LOC (`src/` + `server/`)** | 57,971 | 59,965 (`src/`: 59,593) | > 50,000 | PASS |
+| **Total Git Commits (`main`)** | 21 | 61 (after PR #24 merge) | >= 100 | IN PROGRESS |
+| **Total GitHub PRs** | 4 | 24 (PR #1–#24) | >= 100 | IN PROGRESS |
+| **Merged PRs** | 4 | 24 | >= 100 | IN PROGRESS |
 | **Open PRs** | 0 | 0 | 0 | PASS |
-| **Test Suite (`vitest`)** | 15/15 passed | 42/42 passed (7 suites) | All passing | PASS |
+| **Test Suite (`vitest`)** | 15/15 passed | 61/61 passed (15 suites) | All passing | PASS |
 
-## Batch History
+## Completed Batches
 
 ### Batch 1 (PRs #5–#14) — Completed
-- **PR #5** `chore(repo)`: Track static `public/` assets, `.oxlintrc.json`, exclude `.zip`/`coverage`, initialize `FITQUEST_PROGRESS.md`.
-- **PR #6** `fix(engine)`: Fix `GameCanvas` React purity/ref lint warnings, pause-drift timers, loop churn, and accurate water/shield telemetry.
-- **PR #7** `fix(rewards-stats)`: Fix `DAILY_DATE` JSON-quote wipe bug, credit daily XP rewards, and compute true career score averages.
-- **PR #8** `sec(core)`: Build XSS text sanitizer, prototype-pollution-safe JSON parser, numeric clampers, and FNV-1a integrity digests.
-- **PR #9** `sec(storage)`: Enforce runtime schema validation and anti-tamper signature checks on persisted localStorage entities.
-- **PR #10** `fix(simulation)`: Guard physiological/metabolic models against division-by-zero/NaN and add dynamic VO2Max race predictions.
-- **PR #11** `fix(analytics)`: Prevent zero-denominator bugs in analytics and fix CSV newline/formula-injection vulnerabilities.
-- **PR #12** `feat(logic)`: Improve `maintain_weight` equilibrium BMI math, add streak/hydration helpers, and guard `NaN` scores.
-- **PR #13** `devops(docker-ci)`: Fix `Dockerfile` nginx config, add hardened `nginx.conf` with security headers, `docker-compose.yml`, and `Makefile` CI targets.
-- **PR #14** `feat(engine-ui)`: Integrate `comboSystem` and level-adaptive `weatherSystem` atmospheres into `GameCanvas` and `TopHUD`.
+- Repo hygiene, `.gitignore`, `.oxlintrc.json`, `GameCanvas` React purity + pause-drift timer fixes, Daily Challenge reset bugfix + XP rewards, XSS/JSON/integrity sanitizer, runtime localStorage validators, simulation & analytics division-by-zero fixes, CSV formula-injection defense, `maintain_weight` BMI logic, hardened `Dockerfile` + `nginx.conf` + `docker-compose.yml`, and `comboSystem` / `weatherSystem` integration.
+
+### Batch 2 (PRs #15–#24) — Completed
+- **PR #15** `sec(auth)`: WebCrypto PBKDF2-SHA256 passcode hashing, constant-time compare, and random session tokens.
+- **PR #16** `feat(auth)`: Multi-profile vault manager, session TTL, and 5-attempt PIN lockout protection.
+- **PR #17** `feat(api)`: Zero-dependency Node HTTP REST API server (`/api/health`, `/api/leaderboard`, `/api/runs`, `/api/profiles/:id`).
+- **PR #18** `sec(api)`: Sliding-window rate-limiting middleware and leaderboard anti-cheat envelope verification.
+- **PR #19** `feat(api-client)`: Typed REST client with `AbortController` timeouts, retry backoff, and offline sync queue.
+- **PR #20** `feat(database)`: Inverted search index over sports nutrition catalog, calorie-normalized nutrient density scoring, and diet filters.
+- **PR #21** `feat(ui-auth)`: `ProfileSwitcherModal`, setup PIN lock field, and vault switching integrated in `Navbar` and `App`.
+- **PR #22** `feat(hud-coach)`: Live AI athletic coach telemetry alert banner inside `TopHUD`.
+- **PR #23** `perf(tests)`: In-memory `Storage` mock and Node environment optimization across pure Vitest suites.
+- **PR #24** `docs(api-sec)`: API & security architecture documentation and Batch 2 verified progress update.
 
 ## Next Execution Batch
 
-- **Current Batch:** Batch 2 (PRs #15–#24) — Multi-Profile WebCrypto Auth, Zero-Dependency HTTP API Backend, Offline Sync Queue & Full-Text Nutrition Indexing
-- **Remaining Targets:** 86+ PRs, ~60 commits
-- **Next Execution Task:** PR #15 (`sec/webcrypto-pin-auth`) — WebCrypto PBKDF2-SHA256 passcode hashing and constant-time verification.
+- **Current Batch:** Batch 3 (PRs #25–#34) — Physics/Track/Obstacle Pattern Engine Integration, Particle & Camera Dynamics, Real-Time Glycogen/Hydration HUD & Result Evaluation Upgrades
+- **Remaining Targets:** 76+ PRs, 39+ commits
+- **Next Execution Task:** PR #25 (`feat/engine-obstacle-patterns-and-hazards`) — Wire `OBSTACLE_PATTERNS` multi-lane slaloms and hurdle sequences into `GameCanvas` spawning.
