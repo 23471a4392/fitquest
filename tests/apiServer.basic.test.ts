@@ -71,6 +71,7 @@ describe('FitQuest Local HTTP REST API Handler', () => {
       id: 'api_test_1',
       playerName: '<b>Alex</b>Pro',
       score: 15000,
+      healthyChoices: 36,
       distanceMeters: 5000,
       rankGrade: 'S',
     });

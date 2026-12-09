@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRateLimiter, validateAntiCheatLeaderboardSubmission } from './securityMiddleware.mjs';
 
 const MAX_BODY_BYTES = 64 * 1024;
 const ALLOWED_GRADES = new Set(['S', 'A', 'B', 'C', 'D']);
@@ -135,7 +136,10 @@ export function createFitQuestRequestHandler(options = {}) {
     }
   }
 
-  const middleware = typeof options.middleware === 'function' ? options.middleware : null;
+  const middleware =
+    typeof options.middleware === 'function'
+      ? options.middleware
+      : createRateLimiter({ windowMs: 60_000, maxRequests: options.maxRequestsPerMinute ?? 180 });
 
   return async (req, res) => {
     setSecurityHeaders(res, req.headers.origin);
@@ -198,6 +202,10 @@ export function createFitQuestRequestHandler(options = {}) {
           date: sanitizeText(body.date, 20) || new Date().toISOString().slice(0, 10),
           levelName: sanitizeText(body.levelName, 48) || 'Custom Run',
         };
+        const antiCheat = validateAntiCheatLeaderboardSubmission(entry);
+        if (!antiCheat.valid) {
+          return sendJson(res, 422, { error: antiCheat.reason });
+        }
         if (!store.leaderboard.some((i) => i.id === entry.id)) {
           store.leaderboard.push(entry);
           store.leaderboard.sort((a, b) => b.score - a.score);
