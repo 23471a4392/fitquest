@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  addLeaderboardEntry,
   advanceDailyChallengeProgress,
   checkAndUnlockAchievements,
   claimDailyChallengeReward,
+  getLeaderboard,
   getLifetimeStats,
+  getSavedPlayer,
   recordRunStats,
   resetAllGameData,
+  savePlayer,
 } from '../src/utils/storage';
 
 describe('FitQuest Persistence & Rewards Storage', () => {
@@ -63,5 +67,56 @@ describe('FitQuest Persistence & Rewards Storage', () => {
     });
     const shieldAch = result.updated.find((a) => a.id === 'shield_master');
     expect(shieldAch?.unlocked).toBe(true);
+  });
+
+  it('sanitizes saved profiles and clamps extreme numeric fields', () => {
+    savePlayer({
+      name: '<b>Alex</b>Runner',
+      age: 300,
+      gender: 'Prefer not to say',
+      heightCm: 175,
+      currentWeightKg: 70,
+      targetWeightKg: 65,
+      fitnessGoal: 'weight_loss',
+      initialBMI: NaN,
+      initialBMICategory: 'Normal',
+    });
+
+    const loaded = getSavedPlayer();
+    expect(loaded).not.toBeNull();
+    expect(loaded?.name).toBe('AlexRunner');
+    expect(loaded?.age).toBe(110);
+    expect(loaded?.initialBMI).toBe(22.9);
+  });
+
+  it('signs leaderboard entries and rejects tampered signed records', () => {
+    addLeaderboardEntry({
+      id: 'lb_custom_99',
+      playerName: '<script>x</script>Jordan',
+      score: 5400,
+      bmiImprovement: 1.1,
+      healthyChoices: 22,
+      junkChoices: 2,
+      distanceMeters: 2000,
+      rankGrade: 'A',
+      date: '2026-12-09',
+      levelName: 'Level 2',
+    });
+
+    const board = getLeaderboard();
+    const added = board.find((e) => e.id === 'lb_custom_99');
+    expect(added).toBeDefined();
+    expect(added?.playerName).toBe('xJordan');
+    expect(added?.signature).toMatch(/^[0-9a-f]{16}$/);
+
+    // Tamper score in localStorage without updating signature
+    const raw = JSON.parse(localStorage.getItem('fitquest_leaderboard') || '[]');
+    const tampered = raw.map((e: Record<string, unknown>) =>
+      e.id === 'lb_custom_99' ? { ...e, score: 999999 } : e
+    );
+    localStorage.setItem('fitquest_leaderboard', JSON.stringify(tampered));
+
+    const reloaded = getLeaderboard();
+    expect(reloaded.find((e) => e.id === 'lb_custom_99')).toBeUndefined();
   });
 });
