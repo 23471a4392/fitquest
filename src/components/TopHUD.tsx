@@ -12,6 +12,9 @@ interface TopHUDProps {
   distance: number;
   targetDistance: number;
   activePowerUps: ActivePowerUp[];
+  comboStreak?: number;
+  comboMultiplier?: number;
+  elapsedSeconds?: number;
   soundEnabled: boolean;
   musicEnabled: boolean;
   onToggleSound: () => void;
@@ -28,6 +31,9 @@ export const TopHUD: React.FC<TopHUDProps> = ({
   distance,
   targetDistance,
   activePowerUps,
+  comboStreak = 0,
+  comboMultiplier = 1.0,
+  elapsedSeconds = 0,
   soundEnabled,
   musicEnabled,
   onToggleSound,
@@ -176,9 +182,12 @@ export const TopHUD: React.FC<TopHUDProps> = ({
           <div className="text-2xl font-black text-amber-400 tracking-tight mt-0.5">
             {formatScore(score)}
           </div>
-          <div className="text-[10px] text-lime-400 flex items-center gap-1">
-            <Award size={11} />
-            <span>Active Multiplier</span>
+          <div className="text-[10px] text-lime-400 flex items-center justify-between gap-1">
+            <span className="flex items-center gap-1">
+              <Award size={11} />
+              <span>{comboMultiplier.toFixed(2)}x ({comboStreak} streak)</span>
+            </span>
+            <span className="text-slate-400">{elapsedSeconds}s</span>
           </div>
         </div>
       </div>
