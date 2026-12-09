@@ -1,3 +1,5 @@
+import { clampFiniteNumber } from '../security/sanitizer';
+
 export interface BMRResults {
   mifflinStJeor: number;
   harrisBenedict: number;
@@ -26,8 +28,12 @@ export function calculateBMR(
   gender: 'male' | 'female' | 'other' = 'male',
   bodyFatPercent?: number
 ): BMRResults {
+  const safeWeight = clampFiniteNumber(weightKg, 25, 350, 70);
+  const safeHeight = clampFiniteNumber(heightCm, 80, 260, 170);
+  const safeAge = clampFiniteNumber(ageYears, 8, 115, 28);
+
   // Mifflin-St Jeor Formula
-  let mifflin = 10 * weightKg + 6.25 * heightCm - 5 * ageYears;
+  let mifflin = 10 * safeWeight + 6.25 * safeHeight - 5 * safeAge;
   if (gender === 'male') {
     mifflin += 5;
   } else if (gender === 'female') {
@@ -39,16 +45,20 @@ export function calculateBMR(
   // Revised Harris-Benedict
   let harris = 0;
   if (gender === 'male') {
-    harris = 13.397 * weightKg + 4.799 * heightCm - 5.677 * ageYears + 88.362;
+    harris = 13.397 * safeWeight + 4.799 * safeHeight - 5.677 * safeAge + 88.362;
+  } else if (gender === 'female') {
+    harris = 9.247 * safeWeight + 3.098 * safeHeight - 4.330 * safeAge + 447.593;
   } else {
-    harris = 9.247 * weightKg + 3.098 * heightCm - 4.330 * ageYears + 447.593;
+    const maleHB = 13.397 * safeWeight + 4.799 * safeHeight - 5.677 * safeAge + 88.362;
+    const femaleHB = 9.247 * safeWeight + 3.098 * safeHeight - 4.330 * safeAge + 447.593;
+    harris = (maleHB + femaleHB) / 2;
   }
 
   // Katch-McArdle & Cunningham if body fat is known
   let katch: number | undefined;
   let cunningham: number | undefined;
-  if (bodyFatPercent !== undefined && bodyFatPercent > 0 && bodyFatPercent < 70) {
-    const leanMassKg = weightKg * (1 - bodyFatPercent / 100);
+  if (bodyFatPercent !== undefined && Number.isFinite(bodyFatPercent) && bodyFatPercent > 2 && bodyFatPercent < 70) {
+    const leanMassKg = safeWeight * (1 - bodyFatPercent / 100);
     katch = 370 + 21.6 * leanMassKg;
     cunningham = 500 + 22 * leanMassKg;
   }
