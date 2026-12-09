@@ -177,6 +177,8 @@ export interface LifetimeStats {
   totalRuns: number;
   totalDistanceMeters: number;
   highestScore: number;
+  totalScoreAccumulated?: number;
+  bonusXpClaimed?: number;
   totalHealthyFoods: number;
   totalJunkFoods: number;
   totalObstaclesHit: number;
