@@ -1,6 +1,6 @@
 import React from 'react';
 import type { PlayerProfile } from '../types/game';
-import { Volume2, VolumeX, Music, User, Trophy, Calendar, Award, BarChart2, Settings, HelpCircle } from 'lucide-react';
+import { Volume2, VolumeX, Music, User, Trophy, Calendar, Award, BarChart2, Settings, HelpCircle, Users } from 'lucide-react';
 
 interface NavbarProps {
   player: PlayerProfile | null;
@@ -10,6 +10,7 @@ interface NavbarProps {
   onNavigate: (screen: string) => void;
   onToggleSound: () => void;
   onToggleMusic: () => void;
+  onOpenProfileVault?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -20,6 +21,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigate,
   onToggleSound,
   onToggleMusic,
+  onOpenProfileVault,
 }) => {
   return (
     <header className="sticky top-0 z-40 w-full bg-slate-950/85 backdrop-blur-md border-b border-lime-500/25 px-4 py-2.5 shadow-lg select-none">
@@ -108,6 +110,18 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Settings size={16} />
           </button>
+
+          {/* Profile Vault Switcher */}
+          {onOpenProfileVault && (
+            <button
+              onClick={onOpenProfileVault}
+              className="p-2 rounded-xl border bg-slate-900 border-slate-800 text-slate-400 hover:text-lime-400 hover:border-lime-500/40 transition"
+              title="Switch Athlete Profile"
+              aria-label="Open Athlete Profile Vault"
+            >
+              <Users size={16} />
+            </button>
+          )}
 
           {/* Active Player Profile Button */}
           <button
