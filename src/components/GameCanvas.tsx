@@ -32,6 +32,9 @@ interface GameCanvasProps {
     junkCount: number;
     obstaclesCount: number;
     powerUpsCount: number;
+    waterBoostCount: number;
+    shieldBlocksCount: number;
+    elapsedSeconds: number;
   }) => void;
   onGoalReached: (finalStats: {
     finalWeight: number;
@@ -41,9 +44,21 @@ interface GameCanvasProps {
     junkFoods: number;
     obstaclesHit: number;
     powerUps: number;
+    waterBoostCount: number;
+    shieldBlocksCount: number;
     timeElapsedSeconds: number;
   }) => void;
-  onGameOver: () => void;
+  onGameOver: (finalStats?: {
+    finalWeight: number;
+    distanceCovered: number;
+    healthyFoods: number;
+    junkFoods: number;
+    obstaclesHit: number;
+    powerUps: number;
+    waterBoostCount: number;
+    shieldBlocksCount: number;
+    timeElapsedSeconds: number;
+  }) => void;
 }
 
 interface Particle {
@@ -69,8 +84,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const callbacksRef = useRef({ onStatsUpdate, onGoalReached, onGameOver });
+  useEffect(() => {
+    callbacksRef.current = { onStatsUpdate, onGoalReached, onGameOver };
+  }, [onStatsUpdate, onGoalReached, onGameOver]);
 
-  // Game running state
+  // Game running state (pure initializer; timestamps seeded inside requestAnimationFrame)
   const stateRef = useRef({
     playerLane: 0 as Lane,
     visualLane: 0,
@@ -90,13 +109,15 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     junkCount: 0,
     obstaclesCount: 0,
     powerUpsCount: 0,
+    waterBoostCount: 0,
+    shieldBlocksCount: 0,
     entities: [] as SpawnedEntity[],
     particles: [] as Particle[],
     floatingTexts: [] as FloatingText[],
     nextEntityId: 1,
     nextSpawnDistance: 35,
-    startTime: Date.now(),
-    lastFrameTime: performance.now(),
+    activeElapsedMs: 0,
+    lastFrameTime: 0,
     isFinished: false,
     screenShakeUntil: 0,
   });
@@ -287,10 +308,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
     const render = (time: number) => {
       const s = stateRef.current;
-      const dt = Math.min(50, time - s.lastFrameTime) / 1000;
+      if (s.lastFrameTime === 0) {
+        s.lastFrameTime = time;
+      }
+      const dt = Math.min(50, Math.max(0, time - s.lastFrameTime)) / 1000;
       s.lastFrameTime = time;
 
       if (!isPaused && !s.isFinished) {
+        s.activeElapsedMs += dt * 1000;
         // Base running velocity
         let speed = level.baseSpeed * s.speedMultiplier;
         if (time < s.slowUntil) {
@@ -320,9 +345,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           }
         }
 
-        // Clean expired active powerups
-        const now = Date.now();
-        s.activePowerUps = s.activePowerUps.filter((p) => p.expiresAt > now);
+        // Clean expired active powerups against pause-free activeElapsedMs
+        s.activePowerUps = s.activePowerUps.filter((p) => p.expiresAt > s.activeElapsedMs);
         s.hasShield = s.activePowerUps.some((p) => p.type === 'shield');
         s.speedMultiplier = s.activePowerUps.some((p) => p.type === 'apple' || p.type === 'boost') ? 1.3 : 1.0;
 
@@ -336,8 +360,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           s.isFinished = true;
           soundEngine.playGoalReached();
           triggerConfetti();
-          const elapsedSec = Math.round((Date.now() - s.startTime) / 1000);
-          onGoalReached({
+          const elapsedSec = Math.max(1, Math.round(s.activeElapsedMs / 1000));
+          callbacksRef.current.onGoalReached({
             finalWeight: s.currentWeight,
             finalHealth: s.health,
             distanceCovered: Math.min(level.targetDistanceMeters, s.distance),
@@ -345,6 +369,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             junkFoods: s.junkCount,
             obstaclesHit: s.obstaclesCount,
             powerUps: s.powerUpsCount,
+            waterBoostCount: s.waterBoostCount,
+            shieldBlocksCount: s.shieldBlocksCount,
             timeElapsedSeconds: elapsedSec,
           });
           return;
@@ -410,7 +436,17 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
                 if (s.health <= 0) {
                   s.isFinished = true;
-                  onGameOver();
+                  callbacksRef.current.onGameOver({
+                    finalWeight: s.currentWeight,
+                    distanceCovered: s.distance,
+                    healthyFoods: s.healthyCount,
+                    junkFoods: s.junkCount,
+                    obstaclesHit: s.obstaclesCount,
+                    powerUps: s.powerUpsCount,
+                    waterBoostCount: s.waterBoostCount,
+                    shieldBlocksCount: s.shieldBlocksCount,
+                    timeElapsedSeconds: Math.max(1, Math.round(s.activeElapsedMs / 1000)),
+                  });
                   return;
                 }
               } else if (entity.kind === 'obstacle') {
@@ -421,6 +457,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   // Shield absorbs hit!
                   s.activePowerUps = s.activePowerUps.filter((p) => p.type !== 'shield');
                   s.hasShield = false;
+                  s.shieldBlocksCount++;
                   soundEngine.playShieldBlock();
                   addParticles(canvas.width / 2 + entity.lane * 130, canvas.height * 0.72, '#38bdf8', 18);
                   addFloatingText('🛡️ SHIELD BLOCKED IMPACT!', '#6ee7b7', canvas.width / 2, canvas.height * 0.6);
@@ -448,13 +485,26 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
                   if (s.health <= 0) {
                     s.isFinished = true;
-                    onGameOver();
+                    callbacksRef.current.onGameOver({
+                      finalWeight: s.currentWeight,
+                      distanceCovered: s.distance,
+                      healthyFoods: s.healthyCount,
+                      junkFoods: s.junkCount,
+                      obstaclesHit: s.obstaclesCount,
+                      powerUps: s.powerUpsCount,
+                      waterBoostCount: s.waterBoostCount,
+                      shieldBlocksCount: s.shieldBlocksCount,
+                      timeElapsedSeconds: Math.max(1, Math.round(s.activeElapsedMs / 1000)),
+                    });
                     return;
                   }
                 }
               } else if (entity.kind === 'power_up') {
                 const powerUp = entity.data as PowerUpDefinition;
                 s.powerUpsCount++;
+                if (powerUp.type === 'water') {
+                  s.waterBoostCount++;
+                }
                 s.score += powerUp.scoreBonus;
                 s.health = Math.min(100, s.health + powerUp.healthBonus);
                 s.energy = Math.min(100, s.energy + powerUp.energyBonus);
@@ -463,7 +513,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   type: powerUp.type,
                   name: powerUp.name,
                   emoji: powerUp.emoji,
-                  expiresAt: Date.now() + powerUp.durationMs,
+                  expiresAt: s.activeElapsedMs + powerUp.durationMs,
                 });
 
                 soundEngine.playPowerUp();
@@ -485,7 +535,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         }
 
         // Notify parent HUD of stats
-        onStatsUpdate({
+        callbacksRef.current.onStatsUpdate({
           currentWeight: s.currentWeight,
           health: s.health,
           energy: s.energy,
@@ -496,6 +546,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           junkCount: s.junkCount,
           obstaclesCount: s.obstaclesCount,
           powerUpsCount: s.powerUpsCount,
+          waterBoostCount: s.waterBoostCount,
+          shieldBlocksCount: s.shieldBlocksCount,
+          elapsedSeconds: Math.round(s.activeElapsedMs / 1000),
         });
       }
 
@@ -899,7 +952,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     return () => {
       cancelAnimationFrame(animationId);
     };
-  }, [level, player, settings, isPaused, onStatsUpdate, onGoalReached, onGameOver]);
+  }, [level, player, settings, isPaused]);
 
   // Adjust canvas resolution dynamically to match container
   useEffect(() => {
