@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment node
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installMockLocalStorage } from './mockStorage';
 import { FitQuestApiClient } from '../src/api/fitquestClient';
 import type { LeaderboardEntry } from '../src/types/game';
 
@@ -16,6 +18,10 @@ const SAMPLE_ENTRY: LeaderboardEntry = {
 };
 
 describe('FitQuest API Client & Offline Sync Queue', () => {
+  beforeAll(() => {
+    installMockLocalStorage();
+  });
+
   beforeEach(() => {
     localStorage.clear();
   });

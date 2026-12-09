@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+// @vitest-environment node
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { installMockLocalStorage } from './mockStorage';
 import {
   deleteStoredProfile,
   getActiveSession,
@@ -22,6 +24,10 @@ const BASE_PROFILE: PlayerProfile = {
 };
 
 describe('Multi-Profile Session Manager & Lockout Protection', () => {
+  beforeAll(() => {
+    installMockLocalStorage();
+  });
+
   beforeEach(() => {
     localStorage.clear();
   });
