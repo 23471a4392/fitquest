@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { calculateBMI, getBMICategory, simulateWeightChange, calculateRank, generateGameSummary } from '../src/utils/gameLogic';
 import { calculateBMR, estimateSubstrateOxidation } from '../src/simulation/metabolismEngine';
