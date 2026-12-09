@@ -21,7 +21,7 @@ import {
   unlockLevel,
   advanceDailyChallengeProgress,
   checkAndUnlockAchievements,
-  updateDailyChallenges,
+  claimDailyChallengeReward,
   resetAllGameData,
 } from './utils/storage';
 import { soundEngine } from './utils/audioSystem';
@@ -72,6 +72,9 @@ export function App() {
     junkCount: 0,
     obstaclesCount: 0,
     powerUpsCount: 0,
+    waterBoostCount: 0,
+    shieldBlocksCount: 0,
+    elapsedSeconds: 0,
   });
 
   const [gameSummary, setGameSummary] = useState<GameSummary | null>(null);
@@ -136,6 +139,9 @@ export function App() {
       junkCount: 0,
       obstaclesCount: 0,
       powerUpsCount: 0,
+      waterBoostCount: 0,
+      shieldBlocksCount: 0,
+      elapsedSeconds: 0,
     });
     setIsPaused(false);
     setGameKey((k) => k + 1);
@@ -156,6 +162,9 @@ export function App() {
       junkCount: 0,
       obstaclesCount: 0,
       powerUpsCount: 0,
+      waterBoostCount: 0,
+      shieldBlocksCount: 0,
+      elapsedSeconds: 0,
     });
     setIsPaused(false);
     setGameKey((k) => k + 1);
@@ -174,6 +183,9 @@ export function App() {
       junkCount: number;
       obstaclesCount: number;
       powerUpsCount: number;
+      waterBoostCount: number;
+      shieldBlocksCount: number;
+      elapsedSeconds: number;
     }) => {
       setLiveStats(stats);
     },
@@ -189,6 +201,8 @@ export function App() {
     junkFoods: number;
     obstaclesHit: number;
     powerUps: number;
+    waterBoostCount: number;
+    shieldBlocksCount: number;
     timeElapsedSeconds: number;
   }) => {
     if (!player) return;
@@ -223,11 +237,11 @@ export function App() {
     });
     setLifetimeStats(newLifetime);
 
-    // Advance daily challenges
+    // Advance daily challenges with exact water boost counts
     const updatedDaily = advanceDailyChallengeProgress({
       healthyFoods: summary.healthyFoodsCollected,
       distanceMeters: summary.distanceCoveredMeters,
-      waterBoosts: summary.powerUpsCollected,
+      waterBoosts: finalStats.waterBoostCount,
       avoidJunkDistance: summary.junkFoodsCollected === 0 ? summary.distanceCoveredMeters : 0,
     });
     setDailyChallenges(updatedDaily);
@@ -238,15 +252,16 @@ export function App() {
       setUnlockedLevels(newUnlocked);
     }
 
-    // Check Achievements
+    // Check Achievements with exact water and shield telemetry
     const { updated: newAchs, newlyUnlocked } = checkAndUnlockAchievements({
       runFinished: true,
       score: summary.finalScore,
       healthyCount: summary.healthyFoodsCollected,
       junkCount: summary.junkFoodsCollected,
-      waterCount: summary.powerUpsCollected,
+      waterCount: finalStats.waterBoostCount,
       rank: summary.rank,
       distance: summary.distanceCoveredMeters,
+      shieldBlocks: finalStats.shieldBlocksCount,
       goalCompleted: true,
     });
     setAchievements(newAchs);
@@ -260,22 +275,65 @@ export function App() {
   };
 
   // Game Over (Health dropped to 0)
-  const handleGameOver = () => {
+  const handleGameOver = (finalStats?: {
+    finalWeight: number;
+    distanceCovered: number;
+    healthyFoods: number;
+    junkFoods: number;
+    obstaclesHit: number;
+    powerUps: number;
+    waterBoostCount: number;
+    shieldBlocksCount: number;
+    timeElapsedSeconds: number;
+  }) => {
     if (!player) return;
+
+    const finalWeight = finalStats?.finalWeight ?? liveStats.currentWeight;
+    const distanceCovered = finalStats?.distanceCovered ?? liveStats.distance;
+    const healthyFoods = finalStats?.healthyFoods ?? liveStats.healthyCount;
+    const junkFoods = finalStats?.junkFoods ?? liveStats.junkCount;
+    const obstaclesHit = finalStats?.obstaclesHit ?? liveStats.obstaclesCount;
+    const powerUps = finalStats?.powerUps ?? liveStats.powerUpsCount;
+    const elapsedSeconds = finalStats?.timeElapsedSeconds ?? liveStats.elapsedSeconds;
 
     const summary = generateGameSummary(
       player,
       selectedLevel,
-      liveStats.currentWeight,
+      finalWeight,
       0,
-      liveStats.distance,
-      liveStats.healthyCount,
-      liveStats.junkCount,
-      liveStats.obstaclesCount,
-      liveStats.powerUpsCount,
-      45,
+      distanceCovered,
+      healthyFoods,
+      junkFoods,
+      obstaclesHit,
+      powerUps,
+      elapsedSeconds,
       false
     );
+
+    const newLifetime = recordRunStats({
+      distanceMeters: summary.distanceCoveredMeters,
+      score: summary.finalScore,
+      healthyFoods: summary.healthyFoodsCollected,
+      junkFoods: summary.junkFoodsCollected,
+      obstaclesHit: summary.obstaclesHit,
+      powerUps: summary.powerUpsCollected,
+      goalCompleted: false,
+      bmiDelta: Math.round((summary.initialBMI - summary.finalBMI) * 10) / 10,
+    });
+    setLifetimeStats(newLifetime);
+
+    const { updated: newAchs } = checkAndUnlockAchievements({
+      runFinished: true,
+      score: summary.finalScore,
+      healthyCount: summary.healthyFoodsCollected,
+      junkCount: summary.junkFoodsCollected,
+      waterCount: finalStats?.waterBoostCount ?? liveStats.waterBoostCount,
+      rank: summary.rank,
+      distance: summary.distanceCoveredMeters,
+      shieldBlocks: finalStats?.shieldBlocksCount ?? liveStats.shieldBlocksCount,
+      goalCompleted: false,
+    });
+    setAchievements(newAchs);
 
     setGameSummary(summary);
     setActiveScreen('result');
@@ -283,11 +341,13 @@ export function App() {
 
   // Claim Daily Challenge reward
   const handleClaimDailyReward = (challengeId: string) => {
-    const updated = dailyChallenges.map((c) =>
-      c.id === challengeId ? { ...c, claimed: true } : c
-    );
-    updateDailyChallenges(updated);
-    setDailyChallenges(updated);
+    const { challenges, stats, awardedPoints } = claimDailyChallengeReward(challengeId);
+    setDailyChallenges(challenges);
+    setLifetimeStats(stats);
+    if (awardedPoints > 0) {
+      setAchievementToast(`🎯 Daily Quest Reward: +${awardedPoints} Bonus XP Credited!`);
+      setTimeout(() => setAchievementToast(null), 3500);
+    }
   };
 
   // Reset all game data

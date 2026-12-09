@@ -19,7 +19,10 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
   const totalFood = stats.totalHealthyFoods + stats.totalJunkFoods;
   const healthyPercent = totalFood > 0 ? Math.round((stats.totalHealthyFoods / totalFood) * 100) : 100;
-  const avgScore = stats.totalRuns > 0 ? Math.round(stats.highestScore / 1.4) : 0;
+  const avgScore =
+    stats.totalRuns > 0
+      ? Math.round((stats.totalScoreAccumulated ?? stats.highestScore) / stats.totalRuns)
+      : 0;
 
   return (
     <div className="w-full max-w-4xl mx-auto my-6 px-4 animate-fade-in flex flex-col gap-6">
@@ -64,7 +67,9 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
           <div className="text-2xl font-black text-amber-400 mt-1">
             {formatScore(stats.highestScore)}
           </div>
-          <span className="text-[10px] text-slate-500 mt-1">Avg ~{formatScore(avgScore)}</span>
+          <span className="text-[10px] text-slate-500 mt-1">
+            Avg {formatScore(avgScore)} • +{formatScore(stats.bonusXpClaimed ?? 0)} XP
+          </span>
         </div>
 
         <div className="bg-slate-900/90 border border-lime-500/30 rounded-2xl p-4 flex flex-col justify-between">

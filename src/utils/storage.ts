@@ -36,6 +36,8 @@ const DEFAULT_STATS: LifetimeStats = {
   totalRuns: 0,
   totalDistanceMeters: 0,
   highestScore: 0,
+  totalScoreAccumulated: 0,
+  bonusXpClaimed: 0,
   totalHealthyFoods: 0,
   totalJunkFoods: 0,
   totalObstaclesHit: 0,
@@ -191,13 +193,15 @@ export function checkAndUnlockAchievements(context: {
 // Daily Challenges
 export function getDailyChallenges(): DailyChallenge[] {
   const today = new Date().toISOString().slice(0, 10);
-  const savedDate = localStorage.getItem(STORAGE_KEYS.DAILY_DATE);
+  const rawSavedDate = localStorage.getItem(STORAGE_KEYS.DAILY_DATE);
+  const savedDate = rawSavedDate ? rawSavedDate.replace(/^"|"$/g, '') : null;
 
   if (savedDate !== today) {
     // New day: reset challenges
     safeSet(STORAGE_KEYS.DAILY_DATE, today);
-    safeSet(STORAGE_KEYS.DAILY_CHALLENGES, INITIAL_DAILY_CHALLENGES);
-    return INITIAL_DAILY_CHALLENGES;
+    const fresh = INITIAL_DAILY_CHALLENGES.map((c) => ({ ...c }));
+    safeSet(STORAGE_KEYS.DAILY_CHALLENGES, fresh);
+    return fresh;
   }
 
   return safeGet<DailyChallenge[]>(STORAGE_KEYS.DAILY_CHALLENGES, INITIAL_DAILY_CHALLENGES);
@@ -205,6 +209,37 @@ export function getDailyChallenges(): DailyChallenge[] {
 
 export function updateDailyChallenges(challenges: DailyChallenge[]): void {
   safeSet(STORAGE_KEYS.DAILY_CHALLENGES, challenges);
+}
+
+export function claimDailyChallengeReward(challengeId: string): {
+  challenges: DailyChallenge[];
+  stats: LifetimeStats;
+  awardedPoints: number;
+} {
+  const current = getDailyChallenges();
+  let awardedPoints = 0;
+
+  const updated = current.map((challenge) => {
+    if (challenge.id === challengeId && challenge.completed && !challenge.claimed) {
+      awardedPoints = challenge.bonusPoints;
+      return { ...challenge, claimed: true };
+    }
+    return challenge;
+  });
+
+  updateDailyChallenges(updated);
+
+  const currentStats = getLifetimeStats();
+  if (awardedPoints > 0) {
+    const updatedStats: LifetimeStats = {
+      ...currentStats,
+      bonusXpClaimed: (currentStats.bonusXpClaimed ?? 0) + awardedPoints,
+    };
+    safeSet(STORAGE_KEYS.STATS, updatedStats);
+    return { challenges: updated, stats: updatedStats, awardedPoints };
+  }
+
+  return { challenges: updated, stats: currentStats, awardedPoints: 0 };
 }
 
 export function advanceDailyChallengeProgress(data: {
@@ -268,6 +303,8 @@ export function recordRunStats(stats: {
     totalRuns: current.totalRuns + 1,
     totalDistanceMeters: current.totalDistanceMeters + stats.distanceMeters,
     highestScore: Math.max(current.highestScore, stats.score),
+    totalScoreAccumulated: (current.totalScoreAccumulated ?? current.highestScore * current.totalRuns) + stats.score,
+    bonusXpClaimed: current.bonusXpClaimed ?? 0,
     totalHealthyFoods: current.totalHealthyFoods + stats.healthyFoods,
     totalJunkFoods: current.totalJunkFoods + stats.junkFoods,
     totalObstaclesHit: current.totalObstaclesHit + stats.obstaclesHit,
