@@ -6,7 +6,7 @@ import { User, Activity, AlertCircle, Sparkles, ArrowRight } from 'lucide-react'
 
 interface PlayerSetupScreenProps {
   initialProfile: PlayerProfile | null;
-  onComplete: (profile: PlayerProfile) => void;
+  onComplete: (profile: PlayerProfile, passcode?: string) => void;
   onBack: () => void;
 }
 
@@ -22,6 +22,7 @@ export const PlayerSetupScreen: React.FC<PlayerSetupScreenProps> = ({
   const [currentWeightKg, setCurrentWeightKg] = useState<number | string>(initialProfile?.currentWeightKg || 78);
   const [targetWeightKg, setTargetWeightKg] = useState<number | string>(initialProfile?.targetWeightKg || 68);
   const [fitnessGoal, setFitnessGoal] = useState<FitnessGoal>(initialProfile?.fitnessGoal || 'weight_loss');
+  const [passcode, setPasscode] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Real-time BMI
@@ -46,6 +47,9 @@ export const PlayerSetupScreen: React.FC<PlayerSetupScreenProps> = ({
     if (!numTargetWeight || numTargetWeight < 30 || numTargetWeight > 300) {
       newErrors.targetWeight = 'Please enter a valid target weight in kg (30 - 300).';
     }
+    if (passcode.trim().length > 0 && passcode.trim().length < 4) {
+      newErrors.passcode = 'Optional profile PIN must be at least 4 characters.';
+    }
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -64,7 +68,7 @@ export const PlayerSetupScreen: React.FC<PlayerSetupScreenProps> = ({
       initialBMICategory: bmiCategory,
     };
 
-    onComplete(profile);
+    onComplete(profile, passcode.trim() || undefined);
   };
 
   return (
@@ -275,6 +279,22 @@ export const PlayerSetupScreen: React.FC<PlayerSetupScreenProps> = ({
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Optional Security Passcode */}
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Profile Lock PIN / Passcode (Optional)
+            </label>
+            <input
+              type="password"
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              placeholder="Leave blank for open local profile or enter 4+ chars"
+              maxLength={32}
+              className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-lime-400 transition"
+            />
+            {errors.passcode && <p className="text-rose-400 text-xs mt-1">{errors.passcode}</p>}
           </div>
 
           {/* Educational Disclaimer */}

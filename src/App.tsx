@@ -26,6 +26,14 @@ import {
 } from './utils/storage';
 import { soundEngine } from './utils/audioSystem';
 import { generateGameSummary } from './utils/gameLogic';
+import {
+  deleteStoredProfile,
+  listStoredProfiles,
+  registerOrUpdateProfile,
+  switchActiveProfile,
+  type ProfileVaultRecord,
+} from './auth/profileSessionManager';
+import { ProfileSwitcherModal } from './components/ProfileSwitcherModal';
 
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -81,6 +89,8 @@ export function App() {
 
   const [gameSummary, setGameSummary] = useState<GameSummary | null>(null);
   const [achievementToast, setAchievementToast] = useState<string | null>(null);
+  const [vaultProfiles, setVaultProfiles] = useState<ProfileVaultRecord[]>(() => listStoredProfiles());
+  const [isProfileVaultOpen, setIsProfileVaultOpen] = useState(false);
 
   // Sync settings with Web Audio engine
   useEffect(() => {
@@ -111,15 +121,39 @@ export function App() {
     saveGameSettings(newSettings);
   };
 
-  // Profile save
-  const handleSaveProfile = (profile: PlayerProfile) => {
+  // Profile save (syncs multi-profile vault + optional PBKDF2 passcode)
+  const handleSaveProfile = async (profile: PlayerProfile, passcode?: string) => {
     setPlayer(profile);
     savePlayer(profile);
+    try {
+      await registerOrUpdateProfile(profile, passcode);
+      setVaultProfiles(listStoredProfiles());
+    } catch {
+      // Fall back safely to primary localStorage profile
+    }
     setLiveStats((prev) => ({
       ...prev,
       currentWeight: profile.currentWeightKg,
     }));
     setActiveScreen('welcome');
+  };
+
+  const handleSwitchVaultProfile = async (profileId: string, passcode?: string) => {
+    const res = await switchActiveProfile(profileId, passcode);
+    if (res.ok && res.record) {
+      setPlayer(res.record.profile);
+      setVaultProfiles(listStoredProfiles());
+      setLiveStats((prev) => ({
+        ...prev,
+        currentWeight: res.record!.profile.currentWeightKg,
+      }));
+    }
+    return { ok: res.ok, reason: res.reason };
+  };
+
+  const handleDeleteVaultProfile = (profileId: string) => {
+    const remaining = deleteStoredProfile(profileId);
+    setVaultProfiles(remaining);
   };
 
   // Start game
@@ -401,6 +435,23 @@ export function App() {
         }}
         onToggleSound={handleToggleSound}
         onToggleMusic={handleToggleMusic}
+        onOpenProfileVault={() => {
+          setVaultProfiles(listStoredProfiles());
+          setIsProfileVaultOpen(true);
+        }}
+      />
+
+      <ProfileSwitcherModal
+        isOpen={isProfileVaultOpen}
+        profiles={vaultProfiles}
+        activeProfileName={player?.name || null}
+        onSwitchProfile={handleSwitchVaultProfile}
+        onDeleteProfile={handleDeleteVaultProfile}
+        onCreateNew={() => {
+          setPlayer(null);
+          setActiveScreen('player_setup');
+        }}
+        onClose={() => setIsProfileVaultOpen(false)}
       />
 
       {/* Achievement Popup Toast */}
