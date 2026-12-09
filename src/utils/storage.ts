@@ -11,6 +11,14 @@ import {
   INITIAL_DAILY_CHALLENGES,
   INITIAL_LEADERBOARD,
 } from '../data/gameConstants';
+import { safeParseJson } from '../security/sanitizer';
+import {
+  buildSignedLeaderboardEntry,
+  sanitizeGameSettings,
+  sanitizeLifetimeStats,
+  sanitizePlayerProfile,
+  validateLeaderboardList,
+} from '../security/storageValidators';
 
 const STORAGE_KEYS = {
   PLAYER: 'fitquest_player_profile',
@@ -51,7 +59,7 @@ function safeGet<T>(key: string, fallback: T): T {
   try {
     const item = localStorage.getItem(key);
     if (!item) return fallback;
-    return JSON.parse(item) as T;
+    return safeParseJson<T>(item, fallback);
   } catch (e) {
     console.warn(`FitQuest storage read failed for key ${key}:`, e);
     return fallback;
@@ -68,24 +76,30 @@ function safeSet<T>(key: string, value: T): void {
 
 // Profile
 export function getSavedPlayer(): PlayerProfile | null {
-  return safeGet<PlayerProfile | null>(STORAGE_KEYS.PLAYER, null);
+  const raw = safeGet<unknown>(STORAGE_KEYS.PLAYER, null);
+  return sanitizePlayerProfile(raw);
 }
 
 export function savePlayer(player: PlayerProfile): void {
-  safeSet(STORAGE_KEYS.PLAYER, player);
+  const sanitized = sanitizePlayerProfile(player);
+  if (sanitized) {
+    safeSet(STORAGE_KEYS.PLAYER, sanitized);
+  }
 }
 
 // Leaderboard
 export function getLeaderboard(): LeaderboardEntry[] {
-  const data = safeGet<LeaderboardEntry[]>(STORAGE_KEYS.LEADERBOARD, INITIAL_LEADERBOARD);
-  return data.sort((a, b) => b.score - a.score);
+  const raw = safeGet<unknown>(STORAGE_KEYS.LEADERBOARD, INITIAL_LEADERBOARD);
+  const validated = validateLeaderboardList(raw, INITIAL_LEADERBOARD);
+  return [...validated].sort((a, b) => b.score - a.score);
 }
 
 export function addLeaderboardEntry(entry: LeaderboardEntry): LeaderboardEntry[] {
   const current = getLeaderboard();
-  // Prevent duplicate exact timestamp & player
-  const exists = current.some((item) => item.id === entry.id);
-  const updated = exists ? current : [entry, ...current];
+  const signedEntry = buildSignedLeaderboardEntry(entry);
+  // Prevent duplicate exact id
+  const exists = current.some((item) => item.id === signedEntry.id);
+  const updated = exists ? current : [signedEntry, ...current];
   updated.sort((a, b) => b.score - a.score);
   // Keep top 50
   const sliced = updated.slice(0, 50);
@@ -276,16 +290,18 @@ export function advanceDailyChallengeProgress(data: {
 
 // Settings
 export function getGameSettings(): GameSettings {
-  return safeGet<GameSettings>(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+  const raw = safeGet<unknown>(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+  return sanitizeGameSettings(raw, DEFAULT_SETTINGS);
 }
 
 export function saveGameSettings(settings: GameSettings): void {
-  safeSet(STORAGE_KEYS.SETTINGS, settings);
+  safeSet(STORAGE_KEYS.SETTINGS, sanitizeGameSettings(settings, DEFAULT_SETTINGS));
 }
 
 // Lifetime Statistics
 export function getLifetimeStats(): LifetimeStats {
-  return safeGet<LifetimeStats>(STORAGE_KEYS.STATS, DEFAULT_STATS);
+  const raw = safeGet<unknown>(STORAGE_KEYS.STATS, DEFAULT_STATS);
+  return sanitizeLifetimeStats(raw, DEFAULT_STATS);
 }
 
 export function recordRunStats(stats: {

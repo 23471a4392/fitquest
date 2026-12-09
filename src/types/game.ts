@@ -139,6 +139,7 @@ export interface LeaderboardEntry {
   rankGrade: 'S' | 'A' | 'B' | 'C' | 'D';
   date: string;
   levelName: string;
+  signature?: string;
 }
 
 export interface Achievement {
