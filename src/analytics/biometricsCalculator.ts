@@ -1,3 +1,5 @@
+import { clampFiniteNumber } from '../security/sanitizer';
+
 export interface BiometricsSummary {
   bmi: number;
   waistToHeightRatio: number;
@@ -12,10 +14,17 @@ export function computeAdvancedBiometrics(
   waistCm: number,
   hipCm?: number
 ): BiometricsSummary {
-  const heightM = heightCm / 100;
-  const bmi = Math.round((weightKg / (heightM * heightM)) * 10) / 10;
-  const whtr = Math.round((waistCm / heightCm) * 100) / 100;
-  const whr = hipCm && hipCm > 0 ? Math.round((waistCm / hipCm) * 100) / 100 : undefined;
+  const safeWeight = clampFiniteNumber(weightKg, 25, 350, 70);
+  const safeHeight = clampFiniteNumber(heightCm, 90, 260, 170);
+  const safeWaist = clampFiniteNumber(waistCm, 40, 220, 80);
+
+  const heightM = safeHeight / 100;
+  const bmi = Math.round((safeWeight / (heightM * heightM)) * 10) / 10;
+  const whtr = Math.round((safeWaist / safeHeight) * 100) / 100;
+  const whr =
+    hipCm !== undefined && Number.isFinite(hipCm) && hipCm > 30
+      ? Math.round((safeWaist / hipCm) * 100) / 100
+      : undefined;
 
   let risk: 'Low Risk' | 'Increased Risk' | 'High Risk' = 'Low Risk';
   if (whtr > 0.58) risk = 'High Risk';
