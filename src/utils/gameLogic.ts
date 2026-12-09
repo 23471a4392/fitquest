@@ -1,11 +1,14 @@
 import type { BMICategory, FitnessGoal, GameSummary, LevelConfig, PlayerProfile } from '../types/game';
+import { clampFiniteNumber } from '../security/sanitizer';
 
 /**
  * Calculates Body Mass Index (BMI)
  * BMI = weightKg / (heightMeters ^ 2)
  */
 export function calculateBMI(weightKg: number, heightCm: number): number {
-  if (!heightCm || heightCm <= 0 || !weightKg || weightKg <= 0) return 0;
+  if (!Number.isFinite(heightCm) || heightCm <= 0 || !Number.isFinite(weightKg) || weightKg <= 0) {
+    return 0;
+  }
   const heightM = heightCm / 100;
   const bmi = weightKg / (heightM * heightM);
   return Math.round(bmi * 10) / 10;
@@ -68,25 +71,27 @@ export function simulateWeightChange(
   isHealthy: boolean,
   baseDelta: number
 ): number {
+  const safeCurrent = clampFiniteNumber(currentWeight, 30, 300, 70);
+  const safeTarget = clampFiniteNumber(targetWeight, 30, 300, 70);
+  const safeDelta = clampFiniteNumber(baseDelta, -1.0, 1.0, isHealthy ? -0.08 : 0.1);
+
   if (isHealthy) {
     // Healthy foods help guide the body toward target equilibrium
-    if (goal === 'weight_loss' || currentWeight > targetWeight) {
-      // Burn & drop gradual weight: -0.05 to -0.15 kg
-      const change = Math.min(-0.04, baseDelta);
-      return Math.max(targetWeight, Math.round((currentWeight + change) * 100) / 100);
-    } else if (goal === 'fitness' || currentWeight < targetWeight) {
-      // Gaining lean mass toward target
-      const change = Math.max(0.04, Math.abs(baseDelta) * 0.6);
-      return Math.min(targetWeight + 1, Math.round((currentWeight + change) * 100) / 100);
-    } else {
-      // Maintain weight: minor healthy stabilizing fluctuations
-      return currentWeight;
+    if (safeCurrent > safeTarget + 0.02) {
+      const drop = Math.max(0.04, Math.abs(safeDelta));
+      return Math.max(safeTarget, Math.round((safeCurrent - drop) * 100) / 100);
     }
-  } else {
-    // Junk food creates metabolic load: +0.06 to +0.20 kg
-    const junkIncrease = Math.max(0.06, Math.abs(baseDelta));
-    return Math.round((currentWeight + junkIncrease) * 100) / 100;
+    if (goal === 'fitness' || safeCurrent < safeTarget - 0.02) {
+      const gain = Math.max(0.04, Math.abs(safeDelta) * 0.6);
+      return Math.min(safeTarget + (goal === 'fitness' ? 1 : 0), Math.round((safeCurrent + gain) * 100) / 100);
+    }
+    // At equilibrium for maintain_weight / healthy_lifestyle
+    return Math.round(safeCurrent * 100) / 100;
   }
+
+  // Junk food creates metabolic load: +0.06 to +0.20 kg
+  const junkIncrease = Math.max(0.06, Math.abs(safeDelta));
+  return Math.min(300, Math.round((safeCurrent + junkIncrease) * 100) / 100);
 }
 
 /**
@@ -134,35 +139,45 @@ export function generateGameSummary(
   timeElapsedSeconds: number,
   goalReached: boolean
 ): GameSummary {
+  const safeFinalWeight = clampFiniteNumber(finalWeight, 30, 300, player.currentWeightKg);
+  const safeDistance = clampFiniteNumber(distanceCovered, 0, 100000, 0);
+  const safeHealthy = Math.max(0, Math.round(clampFiniteNumber(healthyFoods, 0, 10000, 0)));
+  const safeJunk = Math.max(0, Math.round(clampFiniteNumber(junkFoods, 0, 10000, 0)));
+  const safeObstacles = Math.max(0, Math.round(clampFiniteNumber(obstaclesHit, 0, 10000, 0)));
+  const safePowerUps = Math.max(0, Math.round(clampFiniteNumber(powerUps, 0, 10000, 0)));
+  const safeTime = Math.max(1, Math.round(clampFiniteNumber(timeElapsedSeconds, 1, 86400, 1)));
+
   const initialBMI = player.initialBMI;
-  const finalBMI = calculateBMI(finalWeight, player.heightCm);
+  const finalBMI = calculateBMI(safeFinalWeight, player.heightCm);
   const bmiCategory = getBMICategory(finalBMI);
-  const weightChange = Math.round((finalWeight - player.currentWeightKg) * 100) / 100;
+  const weightChange = Math.round((safeFinalWeight - player.currentWeightKg) * 100) / 100;
 
   // Base Score
   const baseScore = 1000;
-  const healthyBonus = healthyFoods * 50;
-  const junkPenalty = junkFoods * 75;
-  const obstaclePenalty = obstaclesHit * 50;
-  const powerUpBonus = powerUps * 100;
-  const distanceBonus = Math.floor(distanceCovered / 100) * 10;
+  const healthyBonus = safeHealthy * 50;
+  const junkPenalty = safeJunk * 75;
+  const obstaclePenalty = safeObstacles * 50;
+  const powerUpBonus = safePowerUps * 100;
+  const distanceBonus = Math.floor(safeDistance / 100) * 10;
 
   // Healthy Choice Bonus (if healthy choices constitute 70%+ of eaten foods and at least 4 foods eaten)
-  const totalFood = healthyFoods + junkFoods;
-  const healthyChoiceBonus = totalFood >= 4 && healthyFoods / totalFood >= 0.7 ? 500 : 0;
+  const totalFood = safeHealthy + safeJunk;
+  const healthyChoiceBonus = totalFood >= 4 && safeHealthy / totalFood >= 0.7 ? 500 : 0;
 
   // Goal completion
   const goalCompletionBonus = goalReached ? 1000 : 0;
 
   // BMI Improvement Bonus
   const initialDistToTarget = Math.abs(player.currentWeightKg - player.targetWeightKg);
-  const finalDistToTarget = Math.abs(finalWeight - player.targetWeightKg);
+  const finalDistToTarget = Math.abs(safeFinalWeight - player.targetWeightKg);
   let bmiImprovementBonus = 0;
   const bmiMovedTowardsGoal = finalDistToTarget < initialDistToTarget;
+  const isMaintainSuccess =
+    player.fitnessGoal === 'maintain_weight' && Math.abs(weightChange) <= 0.3;
 
-  if (bmiMovedTowardsGoal) {
+  if (bmiMovedTowardsGoal || isMaintainSuccess) {
     bmiImprovementBonus = 500;
-  } else if (Math.abs(finalDistToTarget - initialDistToTarget) < 0.1) {
+  } else if (Math.abs(finalDistToTarget - initialDistToTarget) < 0.15) {
     bmiImprovementBonus = 250;
   } else {
     bmiImprovementBonus = 0;
@@ -182,18 +197,18 @@ export function generateGameSummary(
   const finalScore = Math.max(0, Math.round(rawFinalScore));
   const { rank, title: rankTitle } = calculateRank(
     finalScore,
-    healthyFoods,
-    junkFoods,
+    safeHealthy,
+    safeJunk,
     goalReached,
-    obstaclesHit,
-    bmiMovedTowardsGoal
+    safeObstacles,
+    bmiMovedTowardsGoal || isMaintainSuccess
   );
 
   return {
     player,
     level,
     initialWeight: player.currentWeightKg,
-    finalWeight,
+    finalWeight: safeFinalWeight,
     weightChange,
     initialBMI,
     finalBMI,
@@ -201,12 +216,12 @@ export function generateGameSummary(
     finalScore,
     rank,
     rankTitle,
-    distanceCoveredMeters: Math.round(distanceCovered),
-    healthyFoodsCollected: healthyFoods,
-    junkFoodsCollected: junkFoods,
-    obstaclesHit,
-    powerUpsCollected: powerUps,
-    timeElapsedSeconds,
+    distanceCoveredMeters: Math.round(safeDistance),
+    healthyFoodsCollected: safeHealthy,
+    junkFoodsCollected: safeJunk,
+    obstaclesHit: safeObstacles,
+    powerUpsCollected: safePowerUps,
+    timeElapsedSeconds: safeTime,
     scoreBreakdown: {
       baseScore,
       healthyBonus,
@@ -219,6 +234,19 @@ export function generateGameSummary(
       bmiImprovementBonus,
     },
   };
+}
+
+export function calculateStreakBonus(maxCombo: number): number {
+  const safeCombo = clampFiniteNumber(maxCombo, 0, 500, 0);
+  if (safeCombo < 3) return 0;
+  return Math.round(safeCombo * 15);
+}
+
+export function calculateHydrationEfficiency(waterBoosts: number, durationSeconds: number): number {
+  const safeWaters = clampFiniteNumber(waterBoosts, 0, 200, 0);
+  const safeSecs = clampFiniteNumber(durationSeconds, 10, 36000, 60);
+  const ratePerMin = safeWaters / (safeSecs / 60);
+  return Math.min(100, Math.round(50 + ratePerMin * 35));
 }
 
 export function formatDistance(meters: number): string {
