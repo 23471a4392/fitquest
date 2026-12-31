@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import type {
   ActivePowerUp,
   GameSettings,
@@ -33,28 +33,61 @@ import {
   switchActiveProfile,
   type ProfileVaultRecord,
 } from './auth/profileSessionManager';
-import { ProfileSwitcherModal } from './components/ProfileSwitcherModal';
-
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { WelcomeScreen } from './components/WelcomeScreen';
-import { PlayerSetupScreen } from './components/PlayerSetupScreen';
-import { GameCanvas } from './components/GameCanvas';
 import { TopHUD } from './components/TopHUD';
 import { PauseModal } from './components/PauseModal';
-import { ResultScreen } from './components/ResultScreen';
-import { LevelSelectScreen } from './components/LevelSelectScreen';
-import { LeaderboardScreen } from './components/LeaderboardScreen';
-import { StatisticsScreen } from './components/StatisticsScreen';
-import { DailyChallengesScreen } from './components/DailyChallengesScreen';
-import { AchievementsScreen } from './components/AchievementsScreen';
-import { HowToPlayScreen } from './components/HowToPlayScreen';
-import { AboutScreen } from './components/AboutScreen';
-import { SettingsScreen } from './components/SettingsScreen';
-import { MetabolicLabScreen } from './components/MetabolicLabScreen';
-import { NutritionExplorerScreen } from './components/NutritionExplorerScreen';
-import { TrainingPlannerScreen } from './components/TrainingPlannerScreen';
-import { RecipePlannerScreen } from './components/RecipePlannerScreen';
+
+const ProfileSwitcherModal = lazy(() =>
+  import('./components/ProfileSwitcherModal').then((m) => ({ default: m.ProfileSwitcherModal }))
+);
+const PlayerSetupScreen = lazy(() =>
+  import('./components/PlayerSetupScreen').then((m) => ({ default: m.PlayerSetupScreen }))
+);
+const GameCanvas = lazy(() =>
+  import('./components/GameCanvas').then((m) => ({ default: m.GameCanvas }))
+);
+const ResultScreen = lazy(() =>
+  import('./components/ResultScreen').then((m) => ({ default: m.ResultScreen }))
+);
+const LevelSelectScreen = lazy(() =>
+  import('./components/LevelSelectScreen').then((m) => ({ default: m.LevelSelectScreen }))
+);
+const LeaderboardScreen = lazy(() =>
+  import('./components/LeaderboardScreen').then((m) => ({ default: m.LeaderboardScreen }))
+);
+const StatisticsScreen = lazy(() =>
+  import('./components/StatisticsScreen').then((m) => ({ default: m.StatisticsScreen }))
+);
+const DailyChallengesScreen = lazy(() =>
+  import('./components/DailyChallengesScreen').then((m) => ({ default: m.DailyChallengesScreen }))
+);
+const AchievementsScreen = lazy(() =>
+  import('./components/AchievementsScreen').then((m) => ({ default: m.AchievementsScreen }))
+);
+const HowToPlayScreen = lazy(() =>
+  import('./components/HowToPlayScreen').then((m) => ({ default: m.HowToPlayScreen }))
+);
+const AboutScreen = lazy(() =>
+  import('./components/AboutScreen').then((m) => ({ default: m.AboutScreen }))
+);
+const SettingsScreen = lazy(() =>
+  import('./components/SettingsScreen').then((m) => ({ default: m.SettingsScreen }))
+);
+const MetabolicLabScreen = lazy(() =>
+  import('./components/MetabolicLabScreen').then((m) => ({ default: m.MetabolicLabScreen }))
+);
+const NutritionExplorerScreen = lazy(() =>
+  import('./components/NutritionExplorerScreen').then((m) => ({ default: m.NutritionExplorerScreen }))
+);
+const TrainingPlannerScreen = lazy(() =>
+  import('./components/TrainingPlannerScreen').then((m) => ({ default: m.TrainingPlannerScreen }))
+);
+const RecipePlannerScreen = lazy(() =>
+  import('./components/RecipePlannerScreen').then((m) => ({ default: m.RecipePlannerScreen }))
+);
 
 export function App() {
   // Screens: 'welcome' | 'player_setup' | 'game' | 'result' | 'level_select' | 'daily_challenges' | 'achievements' | 'leaderboard' | 'statistics' | 'metabolic_lab' | 'nutrition_explorer' | 'training_planner' | 'recipe_planner' | 'how_to_play' | 'about' | 'settings'
@@ -427,6 +460,13 @@ export function App() {
         settings.theme === 'light' ? 'theme-light bg-slate-50 text-slate-900' : 'bg-slate-950 text-slate-100'
       }`}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-lime-400 focus:text-slate-950 focus:font-bold"
+      >
+        Skip to main content
+      </a>
+
       {/* Top Navigation */}
       <Navbar
         player={player}
@@ -445,29 +485,53 @@ export function App() {
         }}
       />
 
-      <ProfileSwitcherModal
-        isOpen={isProfileVaultOpen}
-        profiles={vaultProfiles}
-        activeProfileName={player?.name || null}
-        onSwitchProfile={handleSwitchVaultProfile}
-        onDeleteProfile={handleDeleteVaultProfile}
-        onCreateNew={() => {
-          setPlayer(null);
-          setActiveScreen('player_setup');
-        }}
-        onClose={() => setIsProfileVaultOpen(false)}
-      />
+      {isProfileVaultOpen && (
+        <Suspense fallback={null}>
+          <ProfileSwitcherModal
+            isOpen={isProfileVaultOpen}
+            profiles={vaultProfiles}
+            activeProfileName={player?.name || null}
+            onSwitchProfile={handleSwitchVaultProfile}
+            onDeleteProfile={handleDeleteVaultProfile}
+            onCreateNew={() => {
+              setPlayer(null);
+              setActiveScreen('player_setup');
+            }}
+            onClose={() => setIsProfileVaultOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Achievement Popup Toast */}
       {achievementToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-lime-500 to-emerald-600 text-slate-950 font-black text-xs sm:text-sm shadow-2xl flex items-center gap-2 animate-bounce">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-lime-500 to-emerald-600 text-slate-950 font-black text-xs sm:text-sm shadow-2xl flex items-center gap-2 animate-bounce"
+        >
           <span>🏆</span>
           <span>{achievementToast}</span>
         </div>
       )}
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 w-full max-w-5xl mx-auto">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 w-full max-w-5xl mx-auto focus:outline-none"
+      >
+        <ErrorBoundary onResetHome={() => setActiveScreen('welcome')}>
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                aria-live="polite"
+                className="w-full max-w-md mx-auto my-12 p-6 rounded-2xl bg-slate-900/80 border border-lime-500/30 text-center text-sm font-semibold text-lime-300"
+              >
+                Loading FitQuest module...
+              </div>
+            }
+          >
         {/* Screen 1: Welcome */}
         {activeScreen === 'welcome' && (
           <WelcomeScreen
@@ -679,6 +743,8 @@ export function App() {
             onPlayNow={() => handleStartGame()}
           />
         )}
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       {/* Footer with Medical Screening Notice */}
