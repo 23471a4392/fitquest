@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { updateCameraSpring } from '../src/engine/cameraController';
 import { updateCombo } from '../src/engine/comboSystem';
 import { getPatternForLevel } from '../src/engine/obstaclePatterns';
+import { ParticleEmitter } from '../src/engine/particleSystem';
 import { createPhysicsBody, updatePhysics } from '../src/engine/physicsEngine';
 import { generateTrackSegments } from '../src/engine/trackGenerator';
 import { getWeatherForLevel } from '../src/engine/weatherSystem';
@@ -55,5 +56,16 @@ describe('FitQuest Game Engine Integration', () => {
     expect(lvl1.lanes.length).toBeLessThanOrEqual(2);
     const lvl5 = getPatternForLevel(5, 0.99);
     expect(lvl5.lanes.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('caps ParticleEmitter pool size and recycles expired particles', () => {
+    const emitter = new ParticleEmitter(20);
+    emitter.emit(100, 100, '#84cc16', 50);
+    expect(emitter.getActiveParticles().length).toBe(20);
+
+    for (let f = 0; f < 40; f++) {
+      emitter.update(1 / 60);
+    }
+    expect(emitter.getActiveParticles().length).toBe(0);
   });
 });
