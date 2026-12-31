@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import type { GameSummary } from '../types/game';
 import { formatDistance, formatScore, formatWeight, getBMICategoryMeta } from '../utils/gameLogic';
 import { addLeaderboardEntry } from '../utils/storage';
-import { CheckCircle2, RotateCcw, ArrowRight, Trophy, BarChart3 } from 'lucide-react';
+import { calculateRunningCalorieExpenditure } from '../simulation/energyExpenditure';
+import { generateNutritionDiagnostic } from '../coaching/nutritionAdviceEngine';
+import { getPostWorkoutRefuelPlan } from '../recipes/postWorkoutRefuel';
+import { CheckCircle2, RotateCcw, ArrowRight, Trophy, BarChart3, Flame, Utensils, AlertTriangle } from 'lucide-react';
 
 interface ResultScreenProps {
   summary: GameSummary;
@@ -24,6 +27,17 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   const [isSaved, setIsSaved] = useState(false);
 
   const finalMeta = getBMICategoryMeta(summary.bmiCategory);
+  const goalReached = summary.scoreBreakdown.goalCompletionBonus > 0;
+  const distKm = Math.max(0.1, summary.distanceCoveredMeters / 1000);
+  const avgPaceMinKm = Math.min(15, Math.max(2.5, (summary.timeElapsedSeconds / 60) / distKm));
+  const burnAudit = calculateRunningCalorieExpenditure(summary.finalWeight, distKm, avgPaceMinKm, 0);
+  const nutritionDiagnostic = generateNutritionDiagnostic(
+    summary.player.fitnessGoal,
+    summary.healthyFoodsCollected,
+    summary.junkFoodsCollected,
+    summary.finalWeight
+  );
+  const refuelPlan = getPostWorkoutRefuelPlan(distKm, summary.finalWeight);
 
   const handleSaveToLeaderboard = () => {
     if (isSaved) return;
@@ -62,15 +76,22 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       <div className="bg-slate-900/95 border-2 border-lime-500/40 rounded-3xl p-6 sm:p-8 backdrop-blur-xl shadow-2xl flex flex-col gap-6">
         {/* Header Banner */}
         <div className="text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-lime-500/20 border border-lime-500/40 text-lime-400 font-black text-xs uppercase tracking-widest mb-3">
-            <CheckCircle2 size={16} />
-            <span>Goal Achieved – Quest Complete!</span>
-          </div>
+          {goalReached ? (
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-lime-500/20 border border-lime-500/40 text-lime-400 font-black text-xs uppercase tracking-widest mb-3">
+              <CheckCircle2 size={16} />
+              <span>Goal Achieved – Quest Complete!</span>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 font-black text-xs uppercase tracking-widest mb-3">
+              <AlertTriangle size={16} />
+              <span>Run Ended Early – Health Depleted</span>
+            </div>
+          )}
           <h1 className="text-3xl sm:text-5xl font-black text-slate-100 tracking-tight">
             RUNNER EVALUATION
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Completed {summary.level.name} ({formatDistance(summary.distanceCoveredMeters)}) in{' '}
+            {goalReached ? 'Completed' : 'Covered'} {summary.level.name} ({formatDistance(summary.distanceCoveredMeters)}) in{' '}
             {summary.timeElapsedSeconds}s
           </p>
         </div>
@@ -250,6 +271,47 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               <span className="font-semibold text-emerald-400">+{summary.scoreBreakdown.bmiImprovementBonus}</span>
             </div>
           </div>
+        </div>
+
+        {/* Metabolic Expenditure & Post-Run Fueling Coach */}
+        <div className="bg-slate-950/60 border border-emerald-500/30 rounded-2xl p-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+              <Flame size={14} />
+              <span>Metabolic & Post-Run Recovery Audit</span>
+            </h3>
+            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-lime-500/15 border border-lime-500/30 text-lime-300">
+              Diet Alignment: {nutritionDiagnostic.goalAlignmentScore}%
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+              <span className="text-[10px] uppercase text-slate-400 block">Energy Burned</span>
+              <span className="text-lg font-black text-amber-400">{burnAudit.caloriesBurnedTotal} kcal</span>
+              <span className="text-[10px] text-slate-500 block">{burnAudit.efficiencyWatts} W avg output</span>
+            </div>
+
+            <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3 sm:col-span-2">
+              <span className="text-[10px] uppercase text-slate-400 flex items-center gap-1">
+                <Utensils size={11} className="text-lime-400" />
+                <span>Recommended Refuel ({refuelPlan.carbToProteinRatio} Carbs:Protein)</span>
+              </span>
+              <span className="text-xs font-bold text-slate-100 block mt-1">{refuelPlan.suggestedMenu}</span>
+              <span className="text-[10px] text-emerald-400 block mt-0.5">
+                Target: {refuelPlan.targetCarbsGrams}g carbs • {refuelPlan.targetProteinGrams}g protein • {refuelPlan.hydrationTargetMl}ml fluids
+              </span>
+            </div>
+          </div>
+
+          {nutritionDiagnostic.keyObservations.length > 0 && (
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              <strong className="text-lime-400">Coach Note: </strong>
+              {nutritionDiagnostic.keyObservations[0]} Smart swap: replace{' '}
+              <em>{nutritionDiagnostic.smartFoodSwaps[0].unhealthyChoice}</em> with{' '}
+              <strong className="text-emerald-300">{nutritionDiagnostic.smartFoodSwaps[0].superiorSwap}</strong>.
+            </p>
+          )}
         </div>
 
         {/* Actions & Navigation */}
