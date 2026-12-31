@@ -16,6 +16,7 @@ import { soundEngine } from '../utils/audioSystem';
 import { simulateWeightChange } from '../utils/gameLogic';
 import { updateCombo, type ComboState } from '../engine/comboSystem';
 import { getPatternForLevel } from '../engine/obstaclePatterns';
+import { ParticleEmitter } from '../engine/particleSystem';
 import { getWeatherForLevel } from '../engine/weatherSystem';
 import confetti from 'canvas-confetti';
 
@@ -66,18 +67,6 @@ interface GameCanvasProps {
   }) => void;
 }
 
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  color: string;
-  size: number;
-  alpha: number;
-  life: number;
-  maxLife: number;
-}
-
 export const GameCanvas: React.FC<GameCanvasProps> = ({
   player,
   level,
@@ -123,7 +112,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       lastCollectTimestamp: 0,
     } as ComboState,
     entities: [] as SpawnedEntity[],
-    particles: [] as Particle[],
+    particleEmitter: new ParticleEmitter(240),
     floatingTexts: [] as FloatingText[],
     nextEntityId: 1,
     nextSpawnDistance: 35,
@@ -300,22 +289,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     };
 
     const addParticles = (x: number, y: number, color: string, count = 12) => {
-      const s = stateRef.current;
-      for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 2 + Math.random() * 5;
-        s.particles.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1,
-          color,
-          size: 3 + Math.random() * 4,
-          alpha: 1,
-          life: 0,
-          maxLife: 25 + Math.random() * 15,
-        });
-      }
+      if (!settings.animationsEnabled) return;
+      stateRef.current.particleEmitter.emit(x, y, color, count);
     };
 
     const addFloatingText = (text: string, color: string, x: number, y: number) => {
@@ -931,25 +906,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       ctx.restore();
 
-      // 6. Render Particles
-      for (let i = s.particles.length - 1; i >= 0; i--) {
-        const p = s.particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life++;
-        p.alpha = 1 - p.life / p.maxLife;
-
-        if (p.life >= p.maxLife) {
-          s.particles.splice(i, 1);
-          continue;
+      // 6. Render Particles via ParticleEmitter pool
+      if (settings.animationsEnabled) {
+        if (!isPaused && !s.isFinished) {
+          s.particleEmitter.update(dt);
         }
-
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = p.alpha;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
+        const activeParticles = s.particleEmitter.getActiveParticles();
+        for (let i = 0; i < activeParticles.length; i++) {
+          const p = activeParticles[i];
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = p.alpha;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.globalAlpha = 1.0;
+      } else {
+        s.particleEmitter.clear();
       }
 
       // 7. Render Floating HUD Texts

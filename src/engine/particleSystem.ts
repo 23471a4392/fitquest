@@ -12,9 +12,16 @@ export interface EngineParticle {
 
 export class ParticleEmitter {
   private particles: EngineParticle[] = [];
+  private readonly maxParticles: number;
+
+  constructor(maxParticles = 240) {
+    this.maxParticles = Math.max(10, maxParticles);
+  }
 
   public emit(x: number, y: number, color: string, count = 15): void {
-    for (let i = 0; i < count; i++) {
+    const budget = Math.max(0, this.maxParticles - this.particles.length);
+    const spawnCount = Math.min(count, budget);
+    for (let i = 0; i < spawnCount; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 1.5 + Math.random() * 4.5;
       this.particles.push({
