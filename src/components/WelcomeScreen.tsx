@@ -197,7 +197,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           onClick={onOpenAchievements}
           className="glass-panel-interactive rounded-2xl p-4 flex flex-col items-center text-center gap-2 text-slate-200 group"
         >
-          <div className="w-12 h-12 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition">
+          <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:scale-110 transition">
             <Award size={24} />
           </div>
           <span className="font-extrabold text-sm text-slate-100">Achievements</span>

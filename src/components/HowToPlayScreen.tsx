@@ -164,7 +164,7 @@ export const HowToPlayScreen: React.FC<HowToPlayScreenProps> = ({ onBack, onPlay
       </div>
 
       {/* 4. Power-Ups */}
-      <div className="bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-5 flex flex-col gap-3">
+      <div className="bg-slate-900/90 border border-emerald-500/30 rounded-2xl p-5 flex flex-col gap-3">
         <h3 className="text-base font-extrabold text-slate-100 flex items-center gap-2">
           <span>⚡</span>
           <span>Healthy Power-Ups</span>
@@ -173,11 +173,11 @@ export const HowToPlayScreen: React.FC<HowToPlayScreenProps> = ({ onBack, onPlay
           {POWER_UPS.slice(0, 3).map((p) => (
             <div
               key={p.id}
-              className="bg-slate-950/70 border border-cyan-500/25 rounded-xl p-3 flex flex-col justify-between"
+              className="bg-slate-950/70 border border-emerald-500/25 rounded-xl p-3 flex flex-col justify-between"
             >
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-2xl">{p.emoji}</span>
-                <span className="text-xs font-extrabold text-cyan-300">{p.name}</span>
+                <span className="text-xs font-extrabold text-emerald-300">{p.name}</span>
               </div>
               <p className="text-[11px] text-slate-400">{p.description}</p>
             </div>

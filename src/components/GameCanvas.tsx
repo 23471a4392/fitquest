@@ -477,7 +477,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   s.hasShield = false;
                   s.shieldBlocksCount++;
                   soundEngine.playShieldBlock();
-                  addParticles(canvas.width / 2 + entity.lane * 130, canvas.height * 0.72, '#38bdf8', 18);
+                  addParticles(canvas.width / 2 + entity.lane * 130, canvas.height * 0.72, '#34d399', 18);
                   addFloatingText('🛡️ SHIELD BLOCKED IMPACT!', '#6ee7b7', canvas.width / 2, canvas.height * 0.6);
                 } else if (s.isJumping && jumpHeight > 35) {
                   // Safely vaulted over!
@@ -537,7 +537,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                 });
 
                 soundEngine.playPowerUp();
-                addParticles(canvas.width / 2 + entity.lane * 130, canvas.height * 0.72, '#38bdf8', 18);
+                addParticles(canvas.width / 2 + entity.lane * 130, canvas.height * 0.72, '#34d399', 18);
                 addFloatingText(
                   `⭐ ${powerUp.name}! +${powerUp.scoreBonus}`,
                   '#34d399',
@@ -796,7 +796,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
           ctx.stroke();
         } else if (entity.kind === 'power_up') {
           const powerUp = entity.data as PowerUpDefinition;
-          ctx.shadowColor = '#38bdf8';
+          ctx.shadowColor = '#34d399';
           ctx.shadowBlur = 20;
           ctx.font = '36px sans-serif';
           ctx.textAlign = 'center';
@@ -842,7 +842,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
         ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
         ctx.lineWidth = 3;
-        ctx.shadowColor = '#38bdf8';
+        ctx.shadowColor = '#34d399';
         ctx.shadowBlur = 18;
         ctx.beginPath();
         ctx.arc(0, 0, 48, 0, Math.PI * 2);

@@ -244,7 +244,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           <div className="bg-slate-950/50 border border-slate-800 rounded-xl p-3 text-center">
             <span className="text-2xl block mb-1">⭐</span>
             <span className="text-xs text-slate-400 block">Power-Ups</span>
-            <span className="text-lg font-black text-cyan-400">{summary.powerUpsCollected}</span>
+            <span className="text-lg font-black text-emerald-400">{summary.powerUpsCollected}</span>
           </div>
         </div>
 
@@ -273,7 +273,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
             </div>
             <div className="flex justify-between py-1 border-b border-slate-800/80">
               <span className="text-slate-400">Power-Ups ({summary.powerUpsCollected} × 100)</span>
-              <span className="font-semibold text-cyan-400">+{summary.scoreBreakdown.powerUpBonus}</span>
+              <span className="font-semibold text-emerald-400">+{summary.scoreBreakdown.powerUpBonus}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-slate-800/80">
               <span className="text-slate-400">Distance Completed Bonus</span>
