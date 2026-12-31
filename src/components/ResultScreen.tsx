@@ -7,6 +7,7 @@ import { generateNutritionDiagnostic } from '../coaching/nutritionAdviceEngine';
 import { getPostWorkoutRefuelPlan } from '../recipes/postWorkoutRefuel';
 import { generateAthleteReportCard } from '../analytics/exportReport';
 import { triggerTextDownload } from '../utils/download';
+import { FitQuestApiClient } from '../api/fitquestClient';
 import { CheckCircle2, RotateCcw, ArrowRight, Trophy, BarChart3, Flame, Utensils, AlertTriangle, Download } from 'lucide-react';
 
 interface ResultScreenProps {
@@ -27,6 +28,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   onGoHome,
 }) => {
   const [isSaved, setIsSaved] = useState(false);
+  const [syncLabel, setSyncLabel] = useState('Save to Leaderboard');
 
   const finalMeta = getBMICategoryMeta(summary.bmiCategory);
   const goalReached = summary.scoreBreakdown.goalCompletionBonus > 0;
@@ -41,9 +43,9 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
   );
   const refuelPlan = getPostWorkoutRefuelPlan(distKm, summary.finalWeight);
 
-  const handleSaveToLeaderboard = () => {
+  const handleSaveToLeaderboard = async () => {
     if (isSaved) return;
-    addLeaderboardEntry({
+    const entry = {
       id: `lb_${Date.now()}`,
       playerName: summary.player.name,
       score: summary.finalScore,
@@ -54,8 +56,19 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       rankGrade: summary.rank,
       date: new Date().toISOString().slice(0, 10),
       levelName: summary.level.name,
-    });
+    };
+    addLeaderboardEntry(entry);
     setIsSaved(true);
+    setSyncLabel('Saved Locally ✓');
+
+    try {
+      const client = new FitQuestApiClient();
+      const syncRes = await client.submitLeaderboardScore(entry);
+      if (syncRes.synced) setSyncLabel('Synced Local & API ✓');
+      else if (syncRes.queued) setSyncLabel('Saved + Queued Offline ✓');
+    } catch {
+      // Keep local save cleanly
+    }
   };
 
   const handleDownloadReport = () => {
@@ -335,7 +348,7 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               }`}
             >
               <Trophy size={15} />
-              <span>{isSaved ? 'Recorded in Leaderboard ✓' : 'Save to Leaderboard'}</span>
+              <span>{syncLabel}</span>
             </button>
 
             <button
