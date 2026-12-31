@@ -15,6 +15,7 @@ import { HEALTHY_FOODS, JUNK_FOODS, OBSTACLES, POWER_UPS } from '../data/gameCon
 import { soundEngine } from '../utils/audioSystem';
 import { simulateWeightChange } from '../utils/gameLogic';
 import { updateCombo, type ComboState } from '../engine/comboSystem';
+import { getPatternForLevel } from '../engine/obstaclePatterns';
 import { getWeatherForLevel } from '../engine/weatherSystem';
 import confetti from 'canvas-confetti';
 
@@ -233,15 +234,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // Determine entity type based on level probabilities
       if (rand < level.obstacleFrequency) {
-        // Spawn obstacle
-        const obstacle = OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)];
-        s.entities.push({
-          id: s.nextEntityId++,
-          lane,
-          z: 100,
-          kind: 'obstacle',
-          data: obstacle,
-        });
+        // Spawn coordinated obstacle formation on higher levels (~22% chance) or single hazard
+        if (level.id >= 2 && Math.random() < 0.22) {
+          const pattern = getPatternForLevel(level.id);
+          pattern.lanes.forEach((pLane, idx) => {
+            const obstacle = OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)];
+            s.entities.push({
+              id: s.nextEntityId++,
+              lane: pLane,
+              z: 100 + idx * pattern.spacingZ,
+              kind: 'obstacle',
+              data: obstacle,
+            });
+          });
+        } else {
+          const obstacle = OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)];
+          s.entities.push({
+            id: s.nextEntityId++,
+            lane,
+            z: 100,
+            kind: 'obstacle',
+            data: obstacle,
+          });
+        }
       } else if (rand < level.obstacleFrequency + 0.12) {
         // Spawn power-up
         const powerUp = POWER_UPS[Math.floor(Math.random() * POWER_UPS.length)];
