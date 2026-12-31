@@ -1,3 +1,5 @@
+import { algorithmicAudio } from '../engine/audioSynthesizer';
+
 /**
  * Pure Web Audio API Sound Engine for FitQuest.
  * Zero external audio files required — 100% reliable, zero 404s, works completely offline.
@@ -15,6 +17,7 @@ class SoundEngine {
   }
 
   private initContext() {
+    if (typeof window === 'undefined') return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
@@ -138,9 +141,10 @@ class SoundEngine {
     osc.stop(now + 0.33);
   }
 
-  /** Play power-up energizing sweep */
+  /** Play power-up energizing sweep + algorithmic harmonic chord */
   public playPowerUp() {
     if (!this.isSoundEnabled) return;
+    algorithmicAudio.playSpeedBoostChord(0.16 * this.masterVolume);
     this.initContext();
     if (!this.ctx) return;
 
@@ -159,6 +163,12 @@ class SoundEngine {
       osc.start(now + idx * 0.07);
       osc.stop(now + idx * 0.07 + 0.32);
     });
+  }
+
+  /** Play harmonic pitch-rising combo feedback scaled by healthy streak */
+  public playComboMilestone(streak: number) {
+    if (!this.isSoundEnabled) return;
+    algorithmicAudio.playHarmonicCombo(streak, 0.16 * this.masterVolume);
   }
 
   /** Play shield absorb block sound */
