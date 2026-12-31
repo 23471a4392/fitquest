@@ -44,6 +44,7 @@ describe('FitQuest Game Engine Integration', () => {
     const cam = updateCameraSpring({ x: 0, y: 2, fovMultiplier: 1.0, shakeMagnitude: 4 }, 10, true, 0.05);
     expect(cam.x).toBeGreaterThan(0);
     expect(cam.fovMultiplier).toBeGreaterThan(1.0);
+    expect(cam.shakeMagnitude).toBeLessThan(4);
   });
 
   it('generates procedural track segments covering requested distance', () => {

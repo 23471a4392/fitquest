@@ -15,6 +15,7 @@ import { HEALTHY_FOODS, JUNK_FOODS, OBSTACLES, POWER_UPS } from '../data/gameCon
 import { soundEngine } from '../utils/audioSystem';
 import { simulateWeightChange } from '../utils/gameLogic';
 import { updateCombo, type ComboState } from '../engine/comboSystem';
+import { updateCameraSpring, type CameraState } from '../engine/cameraController';
 import { getPatternForLevel } from '../engine/obstaclePatterns';
 import { ParticleEmitter } from '../engine/particleSystem';
 import { getWeatherForLevel } from '../engine/weatherSystem';
@@ -113,6 +114,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     } as ComboState,
     entities: [] as SpawnedEntity[],
     particleEmitter: new ParticleEmitter(240),
+    camera: { x: 0, y: 0, fovMultiplier: 1.0, shakeMagnitude: 0 } as CameraState,
     floatingTexts: [] as FloatingText[],
     nextEntityId: 1,
     nextSpawnDistance: 35,
@@ -330,8 +332,14 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         // Energy passive burn (recharged by foods/water)
         s.energy = Math.max(10, s.energy - dt * 1.5);
 
-        // Smooth visual lane interpolation
+        // Smooth visual lane interpolation & spring camera
         s.visualLane += (s.playerLane - s.visualLane) * Math.min(1, dt * 15);
+        s.camera = updateCameraSpring(
+          s.camera,
+          s.playerLane * -10,
+          s.speedMultiplier > 1.05,
+          dt
+        );
 
         // Jump physics
         let jumpHeight = 0;
@@ -478,6 +486,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
                   s.score = Math.max(0, s.score - obstacle.scorePenalty);
                   s.slowUntil = time + obstacle.slowDurationMs;
                   s.screenShakeUntil = time + 300;
+                  s.camera.shakeMagnitude = 7;
 
                   soundEngine.playObstacleHit();
                   addParticles(canvas.width / 2 + entity.lane * 130, canvas.height * 0.72, '#f97316', 20);
@@ -566,10 +575,18 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       ctx.save();
 
+      // Dynamic spring camera pan & boost FOV
+      if (settings.animationsEnabled) {
+        const fovScale = 1 + (s.camera.fovMultiplier - 1) * 0.14;
+        ctx.translate(W / 2 + s.camera.x, H / 2);
+        ctx.scale(fovScale, fovScale);
+        ctx.translate(-W / 2, -H / 2);
+      }
+
       // Screen Shake effect on impact
-      if (time < s.screenShakeUntil) {
-        const shakeMag = 6;
-        ctx.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
+      if (time < s.screenShakeUntil || s.camera.shakeMagnitude > 0.2) {
+        const shakeMag = Math.max(4, s.camera.shakeMagnitude);
+        ctx.translate((Math.random() - 0.5) * shakeMag * 1.8, (Math.random() - 0.5) * shakeMag * 1.8);
       }
 
       // 1. Sky & Horizon Gradient (Level-adaptive atmosphere)
