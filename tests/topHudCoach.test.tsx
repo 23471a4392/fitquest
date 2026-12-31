@@ -41,5 +41,7 @@ describe('TopHUD Live AI Coach & Combo Display', () => {
 
     expect(screen.getByText(/1\.25x \(6 streak\)/i)).toBeTruthy();
     expect(screen.getByText(/bonking zone/i)).toBeTruthy();
+    expect(screen.getByText(/kcal/i)).toBeTruthy();
+    expect(screen.getByText(/🔋 Glycogen/i)).toBeTruthy();
   });
 });

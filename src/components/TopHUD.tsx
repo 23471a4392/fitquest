@@ -2,7 +2,8 @@ import React from 'react';
 import type { ActivePowerUp, PlayerProfile } from '../types/game';
 import { calculateBMI, getBMICategory, getBMICategoryMeta, formatWeight, formatScore, formatDistance } from '../utils/gameLogic';
 import { getRealtimeCoachMessage } from '../coaching/aiFitnessCoach';
-import { Heart, Zap, Pause, Volume2, VolumeX, Music, Flame, Award, Radio } from 'lucide-react';
+import { computeLiveRunTelemetry } from '../simulation/liveTelemetry';
+import { Heart, Zap, Pause, Volume2, VolumeX, Music, Flame, Award, Radio, Droplets } from 'lucide-react';
 
 interface TopHUDProps {
   player: PlayerProfile;
@@ -15,6 +16,7 @@ interface TopHUDProps {
   activePowerUps: ActivePowerUp[];
   healthyCount?: number;
   junkCount?: number;
+  waterBoostCount?: number;
   comboStreak?: number;
   comboMultiplier?: number;
   elapsedSeconds?: number;
@@ -36,6 +38,7 @@ export const TopHUD: React.FC<TopHUDProps> = ({
   activePowerUps,
   healthyCount = 0,
   junkCount = 0,
+  waterBoostCount = 0,
   comboStreak = 0,
   comboMultiplier = 1.0,
   elapsedSeconds = 0,
@@ -51,6 +54,13 @@ export const TopHUD: React.FC<TopHUDProps> = ({
   const progressPercent = Math.min(100, Math.max(0, (distance / targetDistance) * 100));
   const weightDelta = Math.round((currentWeight - player.currentWeightKg) * 100) / 100;
   const coachAlert = getRealtimeCoachMessage(healthyCount, junkCount, energy, health);
+  const telemetry = computeLiveRunTelemetry({
+    weightKg: currentWeight,
+    distanceMeters: distance,
+    elapsedSeconds,
+    healthyFoodsCount: healthyCount,
+    waterBoostCount,
+  });
   const coachStyle =
     coachAlert.urgency === 'critical'
       ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
@@ -212,7 +222,19 @@ export const TopHUD: React.FC<TopHUDProps> = ({
             <span className="text-lime-400 font-bold">{formatDistance(distance)}</span>
             <span className="text-slate-500">/ {formatDistance(targetDistance)}</span>
           </span>
-          <span className="text-lime-400 font-extrabold">{Math.round(progressPercent)}%</span>
+          <div className="flex items-center gap-3 text-[11px]">
+            <span className="hidden sm:inline text-amber-400 font-semibold">
+              🔥 {telemetry.caloriesBurned} kcal
+            </span>
+            <span className="hidden sm:inline text-emerald-400 font-semibold">
+              🔋 Glycogen {telemetry.glycogenRemainingPct}%
+            </span>
+            <span className="hidden md:inline-flex items-center gap-1 text-lime-300 font-semibold capitalize">
+              <Droplets size={11} />
+              <span>{telemetry.hydrationStatus}</span>
+            </span>
+            <span className="text-lime-400 font-extrabold">{Math.round(progressPercent)}%</span>
+          </div>
         </div>
         <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden p-0.5">
           <div
