@@ -1,6 +1,6 @@
 import React from 'react';
 import type { PlayerProfile } from '../types/game';
-import { Volume2, VolumeX, Music, User, Trophy, Calendar, Award, BarChart2, Settings, HelpCircle, Users } from 'lucide-react';
+import { Volume2, VolumeX, Music, User, Trophy, Calendar, Award, BarChart2, Settings, HelpCircle, Users, HeartPulse, Utensils, CalendarDays, ChefHat } from 'lucide-react';
 
 interface NavbarProps {
   player: PlayerProfile | null;
@@ -49,6 +49,10 @@ export const Navbar: React.FC<NavbarProps> = ({
           {[
             { id: 'welcome', label: 'Home' },
             { id: 'level_select', label: 'Levels' },
+            { id: 'metabolic_lab', label: 'Metabolic', icon: <HeartPulse size={13} /> },
+            { id: 'nutrition_explorer', label: 'Foods', icon: <Utensils size={13} /> },
+            { id: 'training_planner', label: 'Training', icon: <CalendarDays size={13} /> },
+            { id: 'recipe_planner', label: 'Meals', icon: <ChefHat size={13} /> },
             { id: 'daily_challenges', label: 'Daily', icon: <Calendar size={13} /> },
             { id: 'achievements', label: 'Badges', icon: <Award size={13} /> },
             { id: 'leaderboard', label: 'Rankings', icon: <Trophy size={13} /> },

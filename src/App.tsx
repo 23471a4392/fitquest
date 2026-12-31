@@ -51,9 +51,13 @@ import { AchievementsScreen } from './components/AchievementsScreen';
 import { HowToPlayScreen } from './components/HowToPlayScreen';
 import { AboutScreen } from './components/AboutScreen';
 import { SettingsScreen } from './components/SettingsScreen';
+import { MetabolicLabScreen } from './components/MetabolicLabScreen';
+import { NutritionExplorerScreen } from './components/NutritionExplorerScreen';
+import { TrainingPlannerScreen } from './components/TrainingPlannerScreen';
+import { RecipePlannerScreen } from './components/RecipePlannerScreen';
 
 export function App() {
-  // Screens: 'welcome' | 'player_setup' | 'game' | 'result' | 'level_select' | 'daily_challenges' | 'achievements' | 'leaderboard' | 'statistics' | 'how_to_play' | 'about' | 'settings'
+  // Screens: 'welcome' | 'player_setup' | 'game' | 'result' | 'level_select' | 'daily_challenges' | 'achievements' | 'leaderboard' | 'statistics' | 'metabolic_lab' | 'nutrition_explorer' | 'training_planner' | 'recipe_planner' | 'how_to_play' | 'about' | 'settings'
   const [activeScreen, setActiveScreen] = useState<string>('welcome');
 
   // Persistence data
@@ -483,6 +487,10 @@ export function App() {
               setLifetimeStats(getLifetimeStats());
               setActiveScreen('statistics');
             }}
+            onOpenMetabolicLab={() => setActiveScreen('metabolic_lab')}
+            onOpenNutritionExplorer={() => setActiveScreen('nutrition_explorer')}
+            onOpenTrainingPlanner={() => setActiveScreen('training_planner')}
+            onOpenRecipePlanner={() => setActiveScreen('recipe_planner')}
             onOpenSettings={() => setActiveScreen('settings')}
           />
         )}
@@ -634,6 +642,41 @@ export function App() {
             onUpdateSettings={handleUpdateSettings}
             onResetData={handleResetAllData}
             onBack={() => setActiveScreen('welcome')}
+          />
+        )}
+
+        {/* Screen 13: Metabolic & Biometrics Lab */}
+        {activeScreen === 'metabolic_lab' && (
+          <MetabolicLabScreen
+            player={player}
+            onBack={() => setActiveScreen('welcome')}
+            onPlayNow={() => handleStartGame()}
+          />
+        )}
+
+        {/* Screen 14: Nutrition Database Explorer */}
+        {activeScreen === 'nutrition_explorer' && (
+          <NutritionExplorerScreen
+            onBack={() => setActiveScreen('welcome')}
+            onPlayNow={() => handleStartGame()}
+          />
+        )}
+
+        {/* Screen 15: 12-Week Adaptive Training Planner */}
+        {activeScreen === 'training_planner' && (
+          <TrainingPlannerScreen
+            player={player}
+            onBack={() => setActiveScreen('welcome')}
+            onPlayNow={() => handleStartGame()}
+          />
+        )}
+
+        {/* Screen 16: Athletic Kitchen & 7-Day Meal Planner */}
+        {activeScreen === 'recipe_planner' && (
+          <RecipePlannerScreen
+            player={player}
+            onBack={() => setActiveScreen('welcome')}
+            onPlayNow={() => handleStartGame()}
           />
         )}
       </main>
