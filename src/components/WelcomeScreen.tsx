@@ -13,6 +13,10 @@ import {
   Sparkles,
   Activity,
   UserCheck,
+  HeartPulse,
+  Utensils,
+  CalendarDays,
+  ChefHat,
 } from 'lucide-react';
 
 interface WelcomeScreenProps {
@@ -26,6 +30,10 @@ interface WelcomeScreenProps {
   onOpenDailyChallenges: () => void;
   onOpenAchievements: () => void;
   onOpenStatistics: () => void;
+  onOpenMetabolicLab?: () => void;
+  onOpenNutritionExplorer?: () => void;
+  onOpenTrainingPlanner?: () => void;
+  onOpenRecipePlanner?: () => void;
   onOpenSettings: () => void;
 }
 
@@ -40,6 +48,10 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   onOpenDailyChallenges,
   onOpenAchievements,
   onOpenStatistics,
+  onOpenMetabolicLab,
+  onOpenNutritionExplorer,
+  onOpenTrainingPlanner,
+  onOpenRecipePlanner,
   onOpenSettings,
 }) => {
   return (
@@ -215,6 +227,62 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <span className="font-extrabold text-sm text-slate-100">Settings</span>
           <span className="text-[11px] text-slate-400">Audio, theme, difficulty</span>
         </button>
+
+        {/* Metabolic Lab */}
+        {onOpenMetabolicLab && (
+          <button
+            onClick={onOpenMetabolicLab}
+            className="glass-panel-interactive rounded-2xl p-4 flex flex-col items-center text-center gap-2 text-slate-200 group"
+          >
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition">
+              <HeartPulse size={24} />
+            </div>
+            <span className="font-extrabold text-sm text-slate-100">Metabolic Lab</span>
+            <span className="text-[11px] text-slate-400">VO2Max, BMR & fuel curve</span>
+          </button>
+        )}
+
+        {/* Nutrition Explorer */}
+        {onOpenNutritionExplorer && (
+          <button
+            onClick={onOpenNutritionExplorer}
+            className="glass-panel-interactive rounded-2xl p-4 flex flex-col items-center text-center gap-2 text-slate-200 group"
+          >
+            <div className="w-12 h-12 rounded-xl bg-lime-500/15 border border-lime-500/30 flex items-center justify-center text-lime-400 group-hover:scale-110 transition">
+              <Utensils size={24} />
+            </div>
+            <span className="font-extrabold text-sm text-slate-100">Food Explorer</span>
+            <span className="text-[11px] text-slate-400">Allergens & food duels</span>
+          </button>
+        )}
+
+        {/* 12-Week Training Planner */}
+        {onOpenTrainingPlanner && (
+          <button
+            onClick={onOpenTrainingPlanner}
+            className="glass-panel-interactive rounded-2xl p-4 flex flex-col items-center text-center gap-2 text-slate-200 group"
+          >
+            <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:scale-110 transition">
+              <CalendarDays size={24} />
+            </div>
+            <span className="font-extrabold text-sm text-slate-100">Training Planner</span>
+            <span className="text-[11px] text-slate-400">12-week plans & HR zones</span>
+          </button>
+        )}
+
+        {/* Meal & Recipe Planner */}
+        {onOpenRecipePlanner && (
+          <button
+            onClick={onOpenRecipePlanner}
+            className="glass-panel-interactive rounded-2xl p-4 flex flex-col items-center text-center gap-2 text-slate-200 group"
+          >
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition">
+              <ChefHat size={24} />
+            </div>
+            <span className="font-extrabold text-sm text-slate-100">Meal Planner</span>
+            <span className="text-[11px] text-slate-400">7-day menus & grocery list</span>
+          </button>
+        )}
 
         {/* Runner Profile */}
         <button
