@@ -1,6 +1,26 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { PlayerProfile } from '../types/game';
-import { Volume2, VolumeX, Music, User, Trophy, Calendar, Award, BarChart2, Settings, HelpCircle, Users, HeartPulse, Utensils, CalendarDays, ChefHat } from 'lucide-react';
+import { Volume2, VolumeX, Music, User, Trophy, Calendar, Award, BarChart2, Settings, HelpCircle, Users, HeartPulse, Utensils, CalendarDays, ChefHat, Menu, X } from 'lucide-react';
+
+interface NavItemConfig {
+  id: string;
+  label: string;
+  icon?: React.ReactNode;
+}
+
+const NAV_ITEMS: NavItemConfig[] = [
+  { id: 'welcome', label: 'Home' },
+  { id: 'level_select', label: 'Levels' },
+  { id: 'metabolic_lab', label: 'Metabolic', icon: <HeartPulse size={13} /> },
+  { id: 'nutrition_explorer', label: 'Foods', icon: <Utensils size={13} /> },
+  { id: 'training_planner', label: 'Training', icon: <CalendarDays size={13} /> },
+  { id: 'recipe_planner', label: 'Meals', icon: <ChefHat size={13} /> },
+  { id: 'daily_challenges', label: 'Daily', icon: <Calendar size={13} /> },
+  { id: 'achievements', label: 'Badges', icon: <Award size={13} /> },
+  { id: 'leaderboard', label: 'Rankings', icon: <Trophy size={13} /> },
+  { id: 'statistics', label: 'Stats', icon: <BarChart2 size={13} /> },
+  { id: 'how_to_play', label: 'Guide', icon: <HelpCircle size={13} /> },
+];
 
 interface NavbarProps {
   player: PlayerProfile | null;
@@ -23,6 +43,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleMusic,
   onOpenProfileVault,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleMobileSelect = (screen: string) => {
+    setMobileMenuOpen(false);
+    onNavigate(screen);
+  };
+
   return (
     <header className="sticky top-0 z-40 w-full bg-slate-950/85 backdrop-blur-md border-b border-lime-500/25 px-4 py-2.5 shadow-lg select-none">
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
@@ -46,19 +73,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Navigation Icons (Desktop/Tablet) */}
         <nav className="hidden md:flex items-center gap-1 bg-slate-900/80 px-2 py-1 rounded-xl border border-slate-800">
-          {[
-            { id: 'welcome', label: 'Home' },
-            { id: 'level_select', label: 'Levels' },
-            { id: 'metabolic_lab', label: 'Metabolic', icon: <HeartPulse size={13} /> },
-            { id: 'nutrition_explorer', label: 'Foods', icon: <Utensils size={13} /> },
-            { id: 'training_planner', label: 'Training', icon: <CalendarDays size={13} /> },
-            { id: 'recipe_planner', label: 'Meals', icon: <ChefHat size={13} /> },
-            { id: 'daily_challenges', label: 'Daily', icon: <Calendar size={13} /> },
-            { id: 'achievements', label: 'Badges', icon: <Award size={13} /> },
-            { id: 'leaderboard', label: 'Rankings', icon: <Trophy size={13} /> },
-            { id: 'statistics', label: 'Stats', icon: <BarChart2 size={13} /> },
-            { id: 'how_to_play', label: 'Guide', icon: <HelpCircle size={13} /> },
-          ].map((item) => (
+          {NAV_ITEMS.map((item) => (
             <button
               key={item.id}
               onClick={() => onNavigate(item.id)}
@@ -137,8 +152,44 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
             <span className="hidden sm:inline">{player ? player.name : 'Create Runner'}</span>
           </button>
+
+          {/* Mobile Drawer Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            className="md:hidden p-2 rounded-xl border bg-slate-900 border-slate-800 text-slate-300 hover:text-lime-400 hover:border-lime-500/40 transition"
+          >
+            {mobileMenuOpen ? <X size={16} /> : <Menu size={16} />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile Drawer Menu */}
+      {mobileMenuOpen && (
+        <div
+          role="region"
+          aria-label="Mobile Navigation Menu"
+          className="md:hidden mt-2 pt-2 border-t border-slate-800 grid grid-cols-2 gap-1.5"
+        >
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={`mobile-${item.id}`}
+              type="button"
+              onClick={() => handleMobileSelect(item.id)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition ${
+                activeScreen === item.id
+                  ? 'bg-lime-500/20 text-lime-400 border border-lime-500/40'
+                  : 'bg-slate-900/80 text-slate-300 border border-slate-800 hover:border-lime-500/30'
+              }`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </header>
   );
 };
