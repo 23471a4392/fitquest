@@ -33,7 +33,8 @@ export function calculatePersonalizedMacros(
   const runningCalPerDay = (safeMileage * 65) / 7;
   const totalCal = Math.max(1200, Math.round(baseCal + runningCalPerDay));
 
-  const proteinG = Math.round(safeWeight * 1.8);
+  const proteinFactor = goal === 'weight_loss' ? 2.0 : goal === 'fitness' ? 1.85 : 1.8;
+  const proteinG = Math.round(safeWeight * proteinFactor);
   const fatG = Math.max(40, Math.round((totalCal * 0.25) / 9));
   const remainingCalForCarbs = totalCal - proteinG * 4 - fatG * 9;
   const carbsG = Math.max(80, Math.round(remainingCalForCarbs / 4));
@@ -42,14 +43,15 @@ export function calculatePersonalizedMacros(
   const proteinPct = Math.round(((proteinG * 4) / actualTotal) * 100);
   const carbsPct = Math.round(((carbsG * 4) / actualTotal) * 100);
   const fatPct = Math.max(0, 100 - proteinPct - carbsPct);
+  const hydrationLiters = Math.round((safeWeight * 0.04 + safeMileage * 0.015) * 10) / 10;
 
   return {
     dailyCalories: totalCal,
     proteinGrams: proteinG,
     carbsGrams: carbsG,
     fatGrams: fatG,
-    waterLiters: Math.round(safeWeight * 0.04 * 10) / 10,
-    trainingWaterLiters: Math.round((safeWeight * 0.04 + safeMileage * 0.015) * 10) / 10,
+    waterLiters: hydrationLiters,
+    trainingWaterLiters: hydrationLiters,
     proteinPct,
     carbsPct,
     fatPct,
