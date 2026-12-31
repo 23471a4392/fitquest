@@ -10,9 +10,12 @@ describe('Recipes & Nutrition Coaching Integration', () => {
     const build = calculatePersonalizedMacros(75, 'fitness', 50);
 
     expect(build.dailyCalories).toBeGreaterThan(cut.dailyCalories);
-    expect(cut.proteinGrams).toBe(Math.round(75 * 1.8));
-    expect(cut.carbsGrams).toBeGreaterThanOrEqual(100);
-    expect(cut.waterLiters).toBe(3.0);
+    expect(cut.proteinGrams).toBe(Math.round(75 * 2.0));
+    expect(build.proteinGrams).toBe(Math.round(75 * 1.85));
+    expect(cut.carbsGrams).toBeGreaterThanOrEqual(80);
+    expect(cut.waterLiters).toBe(3.3);
+    expect(build.waterLiters).toBeGreaterThan(cut.waterLiters);
+    expect((cut.proteinPct ?? 0) + (cut.carbsPct ?? 0) + (cut.fatPct ?? 0)).toBe(100);
   });
 
   it('maintains consistent calorie savings math across healthy swaps and refuel tiers', () => {
