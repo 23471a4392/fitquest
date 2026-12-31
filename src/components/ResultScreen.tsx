@@ -5,7 +5,9 @@ import { addLeaderboardEntry } from '../utils/storage';
 import { calculateRunningCalorieExpenditure } from '../simulation/energyExpenditure';
 import { generateNutritionDiagnostic } from '../coaching/nutritionAdviceEngine';
 import { getPostWorkoutRefuelPlan } from '../recipes/postWorkoutRefuel';
-import { CheckCircle2, RotateCcw, ArrowRight, Trophy, BarChart3, Flame, Utensils, AlertTriangle } from 'lucide-react';
+import { generateAthleteReportCard } from '../analytics/exportReport';
+import { triggerTextDownload } from '../utils/download';
+import { CheckCircle2, RotateCcw, ArrowRight, Trophy, BarChart3, Flame, Utensils, AlertTriangle, Download } from 'lucide-react';
 
 interface ResultScreenProps {
   summary: GameSummary;
@@ -54,6 +56,12 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
       levelName: summary.level.name,
     });
     setIsSaved(true);
+  };
+
+  const handleDownloadReport = () => {
+    const reportText = generateAthleteReportCard(summary);
+    const safePlayer = summary.player.name.replace(/[^a-z0-9_-]/gi, '_').toLowerCase() || 'runner';
+    triggerTextDownload(`fitquest-report-${safePlayer}.txt`, reportText, 'text/plain;charset=utf-8');
   };
 
   const getRankBadgeClass = (rank: string) => {
@@ -335,6 +343,14 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
               className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition"
             >
               View Board
+            </button>
+
+            <button
+              onClick={handleDownloadReport}
+              className="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <Download size={14} />
+              <span>Export Report</span>
             </button>
           </div>
 

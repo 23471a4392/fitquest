@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import type { LeaderboardEntry } from '../types/game';
 import { formatDistance, formatScore } from '../utils/gameLogic';
-import { Trophy, ArrowLeft, Medal, Search } from 'lucide-react';
+import { exportAthleteDataAsJSON, exportLeaderboardAsCSV } from '../analytics/dataExporter';
+import { getLifetimeStats, getSavedPlayer } from '../utils/storage';
+import { triggerTextDownload } from '../utils/download';
+import { Trophy, ArrowLeft, Medal, Search, Download } from 'lucide-react';
 
 interface LeaderboardScreenProps {
   entries: LeaderboardEntry[];
@@ -22,6 +25,16 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
     const matchesRank = filterRank === 'all' || e.rankGrade === filterRank;
     return matchesSearch && matchesRank;
   });
+
+  const handleExportCsv = () => {
+    const csv = exportLeaderboardAsCSV(filteredEntries);
+    triggerTextDownload('fitquest-leaderboard.csv', csv, 'text/csv;charset=utf-8');
+  };
+
+  const handleExportJson = () => {
+    const json = exportAthleteDataAsJSON(getSavedPlayer(), getLifetimeStats(), entries);
+    triggerTextDownload('fitquest-backup.json', json, 'application/json;charset=utf-8');
+  };
 
   const getRankBadgeStyle = (rank: number) => {
     if (rank === 1) return 'bg-amber-500/20 text-amber-400 border-amber-500/40';
@@ -78,7 +91,7 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
           <Search size={14} className="absolute left-3 top-2.5 text-slate-500" />
         </div>
 
-        <div className="flex items-center gap-1.5 self-end sm:self-center">
+        <div className="flex flex-wrap items-center gap-1.5 self-end sm:self-center">
           <span className="text-xs text-slate-400 mr-1">Grade:</span>
           {['all', 'S', 'A', 'B', 'C'].map((g) => (
             <button
@@ -93,6 +106,20 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
               {g}
             </button>
           ))}
+          <button
+            onClick={handleExportCsv}
+            className="ml-2 px-2.5 py-1 rounded-lg text-xs font-bold border bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 flex items-center gap-1 transition"
+          >
+            <Download size={12} />
+            <span>CSV</span>
+          </button>
+          <button
+            onClick={handleExportJson}
+            className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-amber-500/15 border-amber-500/40 text-amber-300 hover:bg-amber-500/25 flex items-center gap-1 transition"
+          >
+            <Download size={12} />
+            <span>JSON</span>
+          </button>
         </div>
       </div>
 
