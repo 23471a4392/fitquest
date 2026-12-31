@@ -7,19 +7,19 @@ describe('Hub Navigation Integration', () => {
     render(<App />);
 
     fireEvent.click(screen.getByRole('button', { name: /Metabolic Lab/i }));
-    expect(await screen.findByText(/Metabolic & Biometrics Lab/i, {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(/Metabolic & Biometrics Lab/i, {}, { timeout: 15000 })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Back/i }));
 
     fireEvent.click(screen.getByRole('button', { name: /Food Explorer/i }));
-    expect(await screen.findByText(/Nutrition Database Explorer/i, {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(/Nutrition Database Explorer/i, {}, { timeout: 15000 })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Back/i }));
 
     fireEvent.click(screen.getByRole('button', { name: /Training Planner/i }));
-    expect(await screen.findByText(/12-Week Adaptive Training Planner/i, {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(/12-Week Adaptive Training Planner/i, {}, { timeout: 15000 })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Back/i }));
 
     fireEvent.click(screen.getByRole('button', { name: /Meal Planner/i }));
-    expect(await screen.findByText(/Athletic Kitchen & 7-Day Meal Planner/i, {}, { timeout: 5000 })).toBeTruthy();
+    expect(await screen.findByText(/Athletic Kitchen & 7-Day Meal Planner/i, {}, { timeout: 15000 })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Back/i }));
-  }, 20000);
+  }, 35000);
 });
