@@ -5,6 +5,7 @@ import { calculateRunningCalorieExpenditure } from '../src/simulation/energyExpe
 import { computeSweatRate, simulateHydrationLoss } from '../src/simulation/hydrationDynamics';
 import { calculateLactateAccumulation, estimateLactateThreshold } from '../src/simulation/lactateThreshold';
 import { calculateBMR } from '../src/simulation/metabolismEngine';
+import { computeLiveRunTelemetry } from '../src/simulation/liveTelemetry';
 import { estimateVO2MaxFromRestingHR, getVO2MaxDetails } from '../src/simulation/vo2MaxEstimator';
 
 describe('Simulation Edge-Case & Division-by-Zero Guards', () => {
@@ -49,5 +50,18 @@ describe('Simulation Edge-Case & Division-by-Zero Guards', () => {
     expect(lt.estimatedLT2PaceSecondsPerKm).toBeGreaterThan(0);
     const acc = calculateLactateAccumulation(260, 300, 20);
     expect(acc.bloodLactateMmol).toBeGreaterThan(4.0);
+  });
+
+  it('computes unified live run glycogen, burn, and hydration telemetry', () => {
+    const telemetry = computeLiveRunTelemetry({
+      weightKg: 74,
+      distanceMeters: 2500,
+      elapsedSeconds: 780,
+      healthyFoodsCount: 4,
+      waterBoostCount: 2,
+    });
+    expect(telemetry.caloriesBurned).toBeGreaterThan(150);
+    expect(telemetry.glycogenRemainingPct).toBeGreaterThan(50);
+    expect(telemetry.glycogenRemainingPct).toBeLessThanOrEqual(100);
   });
 });

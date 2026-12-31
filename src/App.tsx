@@ -510,6 +510,7 @@ export function App() {
               activePowerUps={liveStats.activePowerUps}
               healthyCount={liveStats.healthyCount}
               junkCount={liveStats.junkCount}
+              waterBoostCount={liveStats.waterBoostCount}
               comboStreak={liveStats.comboStreak}
               comboMultiplier={liveStats.comboMultiplier}
               elapsedSeconds={liveStats.elapsedSeconds}
