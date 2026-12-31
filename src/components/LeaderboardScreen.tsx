@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import type { LeaderboardEntry } from '../types/game';
 import { formatDistance, formatScore } from '../utils/gameLogic';
 import { exportAthleteDataAsJSON, exportLeaderboardAsCSV } from '../analytics/dataExporter';
 import { getLifetimeStats, getSavedPlayer } from '../utils/storage';
 import { triggerTextDownload } from '../utils/download';
-import { Trophy, ArrowLeft, Medal, Search, Download } from 'lucide-react';
+import { FitQuestApiClient } from '../api/fitquestClient';
+import { Trophy, ArrowLeft, Medal, Search, Download, RefreshCw } from 'lucide-react';
 
 interface LeaderboardScreenProps {
   entries: LeaderboardEntry[];
@@ -19,6 +20,21 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterRank, setFilterRank] = useState<string>('all');
+  const apiClient = useMemo(() => new FitQuestApiClient(), []);
+  const [queuedCount, setQueuedCount] = useState<number>(() => apiClient.getOfflineQueueCount());
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+
+  const handleFlushQueue = async () => {
+    const res = await apiClient.flushOfflineQueue();
+    setQueuedCount(res.remaining);
+    setSyncMessage(
+      res.flushed > 0
+        ? `Synced ${res.flushed} queued score(s)`
+        : res.remaining > 0
+        ? 'API offline — scores remain safely queued'
+        : 'All scores up to date'
+    );
+  };
 
   const filteredEntries = entries.filter((e) => {
     const matchesSearch = e.playerName.toLowerCase().includes(searchTerm.toLowerCase());
@@ -120,8 +136,22 @@ export const LeaderboardScreen: React.FC<LeaderboardScreenProps> = ({
             <Download size={12} />
             <span>JSON</span>
           </button>
+          <button
+            onClick={handleFlushQueue}
+            className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-lime-500/15 border-lime-500/40 text-lime-300 hover:bg-lime-500/25 flex items-center gap-1 transition"
+            title="Sync offline leaderboard queue with API"
+          >
+            <RefreshCw size={12} />
+            <span>Sync ({queuedCount})</span>
+          </button>
         </div>
       </div>
+
+      {syncMessage && (
+        <div className="px-4 py-2 rounded-xl bg-slate-900 border border-lime-500/30 text-xs text-lime-300 font-semibold">
+          {syncMessage}
+        </div>
+      )}
 
       {/* Table Container */}
       <div className="overflow-x-auto rounded-2xl border border-lime-500/25 bg-slate-900/90 backdrop-blur-md shadow-xl">
