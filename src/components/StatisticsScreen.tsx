@@ -84,7 +84,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
 
         <div className="bg-slate-900/90 border border-lime-500/30 rounded-2xl p-4 flex flex-col justify-between">
           <span className="text-xs text-slate-400 font-bold uppercase">Achievements</span>
-          <div className="text-2xl font-black text-cyan-400 mt-1">
+          <div className="text-2xl font-black text-emerald-400 mt-1">
             {unlockedCount} / {achievements.length}
           </div>
           <span className="text-[10px] text-slate-500 mt-1">Badges Claimed</span>
@@ -141,7 +141,7 @@ export const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
 
           <div className="flex items-center justify-between p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
             <span className="text-slate-400 flex items-center gap-2">
-              <Zap size={14} className="text-cyan-400" />
+              <Zap size={14} className="text-emerald-400" />
               <span>Special Power-Ups Grabbed</span>
             </span>
             <span className="font-bold text-slate-200">{stats.totalPowerUps}</span>
