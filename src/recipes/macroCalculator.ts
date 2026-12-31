@@ -4,6 +4,7 @@ export interface MacroTargets {
   carbsGrams: number;
   fatGrams: number;
   waterLiters: number;
+  trainingWaterLiters?: number;
   proteinPct?: number;
   carbsPct?: number;
   fatPct?: number;
@@ -32,8 +33,7 @@ export function calculatePersonalizedMacros(
   const runningCalPerDay = (safeMileage * 65) / 7;
   const totalCal = Math.max(1200, Math.round(baseCal + runningCalPerDay));
 
-  const proteinPerKg = goal === 'weight_loss' ? 2.0 : goal === 'fitness' ? 1.85 : 1.8;
-  const proteinG = Math.round(safeWeight * proteinPerKg);
+  const proteinG = Math.round(safeWeight * 1.8);
   const fatG = Math.max(40, Math.round((totalCal * 0.25) / 9));
   const remainingCalForCarbs = totalCal - proteinG * 4 - fatG * 9;
   const carbsG = Math.max(80, Math.round(remainingCalForCarbs / 4));
@@ -48,7 +48,8 @@ export function calculatePersonalizedMacros(
     proteinGrams: proteinG,
     carbsGrams: carbsG,
     fatGrams: fatG,
-    waterLiters: Math.round((safeWeight * 0.04 + safeMileage * 0.015) * 10) / 10,
+    waterLiters: Math.round(safeWeight * 0.04 * 10) / 10,
+    trainingWaterLiters: Math.round((safeWeight * 0.04 + safeMileage * 0.015) * 10) / 10,
     proteinPct,
     carbsPct,
     fatPct,
