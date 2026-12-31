@@ -274,6 +274,73 @@ export function createFitQuestRequestHandler(options = {}) {
         }
       }
 
+      if (req.method === 'GET' && pathname === '/api/metrics/summary') {
+        const scores = store.leaderboard.map((e) => Number(e.score) || 0);
+        const totalRuns = store.runs.length;
+        const avgLeaderboardScore =
+          scores.length > 0 ? Math.round(scores.reduce((acc, s) => acc + s, 0) / scores.length) : 0;
+        const totalRunDistanceMeters = store.runs.reduce(
+          (acc, r) => acc + (Number(r.distanceMeters) || 0),
+          0
+        );
+        return sendJson(res, 200, {
+          leaderboardCount: store.leaderboard.length,
+          topScore: scores.length > 0 ? Math.max(...scores) : 0,
+          avgLeaderboardScore,
+          totalRuns,
+          totalRunDistanceMeters,
+          profileCount: Object.keys(store.profiles).length,
+          uptimeSeconds: Math.floor((Date.now() - startedAt) / 1000),
+        });
+      }
+
+      if (req.method === 'GET' && pathname === '/api/export') {
+        return sendJson(res, 200, {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          leaderboard: store.leaderboard,
+          runs: store.runs,
+          profiles: store.profiles,
+        });
+      }
+
+      if (req.method === 'POST' && pathname === '/api/import') {
+        const body = await readBody(req);
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
+          return sendJson(res, 400, { error: 'Invalid backup envelope' });
+        }
+        let importedEntries = 0;
+        if (Array.isArray(body.leaderboard)) {
+          for (const rawEntry of body.leaderboard.slice(0, 100)) {
+            if (!rawEntry || typeof rawEntry !== 'object') continue;
+            const candidate = {
+              id: sanitizeText(rawEntry.id, 48) || `imp_${Date.now()}_${importedEntries}`,
+              playerName: sanitizeText(rawEntry.playerName, 24),
+              score: Math.round(clampNum(rawEntry.score, 0, 250000, 0)),
+              bmiImprovement: Math.round(clampNum(rawEntry.bmiImprovement, -15, 25, 0) * 10) / 10,
+              healthyChoices: Math.round(clampNum(rawEntry.healthyChoices, 0, 5000, 0)),
+              junkChoices: Math.round(clampNum(rawEntry.junkChoices, 0, 5000, 0)),
+              distanceMeters: Math.round(clampNum(rawEntry.distanceMeters, 0, 100000, 0)),
+              rankGrade: ALLOWED_GRADES.has(rawEntry.rankGrade) ? rawEntry.rankGrade : 'C',
+              date: sanitizeText(rawEntry.date, 20) || new Date().toISOString().slice(0, 10),
+              levelName: sanitizeText(rawEntry.levelName, 48) || 'Imported Run',
+            };
+            const check = validateAntiCheatLeaderboardSubmission(candidate);
+            if (check.valid && candidate.playerName && !store.leaderboard.some((i) => i.id === candidate.id)) {
+              store.leaderboard.push(candidate);
+              importedEntries++;
+            }
+          }
+          store.leaderboard.sort((a, b) => b.score - a.score);
+          store.leaderboard = store.leaderboard.slice(0, 100);
+          persist();
+        }
+        return sendJson(res, 200, {
+          importedLeaderboardEntries: importedEntries,
+          leaderboardTotal: store.leaderboard.length,
+        });
+      }
+
       return sendJson(res, 404, { error: 'Not Found' });
     } catch (err) {
       const status = err && typeof err === 'object' && 'statusCode' in err ? err.statusCode : 500;
