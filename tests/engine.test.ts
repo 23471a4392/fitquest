@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { updateCameraSpring } from '../src/engine/cameraController';
 import { updateCombo } from '../src/engine/comboSystem';
+import { getPatternForLevel } from '../src/engine/obstaclePatterns';
 import { createPhysicsBody, updatePhysics } from '../src/engine/physicsEngine';
 import { generateTrackSegments } from '../src/engine/trackGenerator';
 import { getWeatherForLevel } from '../src/engine/weatherSystem';
@@ -47,5 +48,12 @@ describe('FitQuest Game Engine Integration', () => {
   it('generates procedural track segments covering requested distance', () => {
     const segs = generateTrackSegments(1000);
     expect(segs.length).toBe(40);
+  });
+
+  it('scales obstacle patterns cleanly by level difficulty', () => {
+    const lvl1 = getPatternForLevel(1, 0.99);
+    expect(lvl1.lanes.length).toBeLessThanOrEqual(2);
+    const lvl5 = getPatternForLevel(5, 0.99);
+    expect(lvl5.lanes.length).toBeGreaterThanOrEqual(1);
   });
 });
