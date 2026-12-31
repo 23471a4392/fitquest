@@ -31,3 +31,36 @@ export function generateTrackSegments(totalDistanceMeters: number): TrackSegment
 
   return segments;
 }
+
+export interface SampledTrackGeometry {
+  curvature: number;
+  elevation: number;
+  segmentIndex: number;
+}
+
+/**
+ * Linearly interpolates track curvature and elevation for any distance along the route.
+ */
+export function sampleTrackGeometryAtDistance(
+  segments: TrackSegment[],
+  distanceMeters: number
+): SampledTrackGeometry {
+  if (!segments || segments.length === 0) {
+    return { curvature: 0, elevation: 0, segmentIndex: 0 };
+  }
+
+  const safeDistance = Math.max(0, Number.isFinite(distanceMeters) ? distanceMeters : 0);
+  const floatIndex = safeDistance / 25;
+  const idx = Math.min(segments.length - 1, Math.floor(floatIndex));
+  const nextIdx = Math.min(segments.length - 1, idx + 1);
+  const alpha = Math.max(0, Math.min(1, floatIndex - idx));
+
+  const current = segments[idx];
+  const next = segments[nextIdx];
+
+  return {
+    curvature: current.curvature + (next.curvature - current.curvature) * alpha,
+    elevation: current.elevation + (next.elevation - current.elevation) * alpha,
+    segmentIndex: idx,
+  };
+}

@@ -5,7 +5,10 @@ import { updateCombo } from '../src/engine/comboSystem';
 import { getPatternForLevel } from '../src/engine/obstaclePatterns';
 import { ParticleEmitter } from '../src/engine/particleSystem';
 import { createPhysicsBody, updatePhysics } from '../src/engine/physicsEngine';
-import { generateTrackSegments } from '../src/engine/trackGenerator';
+import {
+  generateTrackSegments,
+  sampleTrackGeometryAtDistance,
+} from '../src/engine/trackGenerator';
 import { getWeatherForLevel } from '../src/engine/weatherSystem';
 
 describe('FitQuest Game Engine Integration', () => {
@@ -47,9 +50,20 @@ describe('FitQuest Game Engine Integration', () => {
     expect(cam.shakeMagnitude).toBeLessThan(4);
   });
 
-  it('generates procedural track segments covering requested distance', () => {
+  it('generates procedural track segments and interpolates geometry smoothly', () => {
     const segs = generateTrackSegments(1000);
     expect(segs.length).toBe(40);
+
+    const mid = sampleTrackGeometryAtDistance(segs, 12.5);
+    expect(mid.segmentIndex).toBe(0);
+    expect(mid.curvature).toBeCloseTo((segs[0].curvature + segs[1].curvature) / 2, 5);
+    expect(mid.elevation).toBeCloseTo((segs[0].elevation + segs[1].elevation) / 2, 5);
+
+    expect(sampleTrackGeometryAtDistance([], 50)).toEqual({
+      curvature: 0,
+      elevation: 0,
+      segmentIndex: 0,
+    });
   });
 
   it('scales obstacle patterns cleanly by level difficulty', () => {

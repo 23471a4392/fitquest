@@ -19,6 +19,11 @@ import { updateCameraSpring, type CameraState } from '../engine/cameraController
 import { getPatternForLevel } from '../engine/obstaclePatterns';
 import { ParticleEmitter } from '../engine/particleSystem';
 import { getWeatherForLevel } from '../engine/weatherSystem';
+import {
+  generateTrackSegments,
+  sampleTrackGeometryAtDistance,
+  type TrackSegment,
+} from '../engine/trackGenerator';
 import confetti from 'canvas-confetti';
 
 interface GameCanvasProps {
@@ -113,6 +118,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       lastCollectTimestamp: 0,
     } as ComboState,
     entities: [] as SpawnedEntity[],
+    trackSegments: generateTrackSegments(level.targetDistanceMeters) as TrackSegment[],
     particleEmitter: new ParticleEmitter(240),
     camera: { x: 0, y: 0, fovMultiplier: 1.0, shakeMagnitude: 0 } as CameraState,
     floatingTexts: [] as FloatingText[],
@@ -589,23 +595,29 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         ctx.translate((Math.random() - 0.5) * shakeMag * 1.8, (Math.random() - 0.5) * shakeMag * 1.8);
       }
 
-      // 1. Sky & Horizon Gradient (Level-adaptive atmosphere)
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.45);
+      // 1. Sky & Horizon Gradient (Level-adaptive atmosphere + subtle track elevation/curvature)
+      const trackGeo = settings.animationsEnabled
+        ? sampleTrackGeometryAtDistance(s.trackSegments, s.distance)
+        : { curvature: 0, elevation: 0, segmentIndex: 0 };
+      const horizonY = H * 0.45 + trackGeo.elevation * 2.2;
+      const horizonCenterX = W / 2 + trackGeo.curvature * 56;
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
       skyGrad.addColorStop(0, weather.skyGradientTop);
       skyGrad.addColorStop(0.6, weather.skyGradientBottom);
       skyGrad.addColorStop(1, weather.skyGradientBottom);
       ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, W, H * 0.45);
+      ctx.fillRect(0, 0, W, horizonY);
 
       // Distant athletic stadium lights / mountain silhouettes
       ctx.fillStyle = '#081e15';
       ctx.beginPath();
-      ctx.moveTo(0, H * 0.45);
+      ctx.moveTo(0, horizonY);
       for (let x = 0; x <= W; x += 60) {
-        const mh = Math.sin(x * 0.015) * 25 + 20;
-        ctx.lineTo(x, H * 0.45 - mh);
+        const mh = Math.sin((x + trackGeo.curvature * 90) * 0.015) * 25 + 20;
+        ctx.lineTo(x, horizonY - mh);
       }
-      ctx.lineTo(W, H * 0.45);
+      ctx.lineTo(W, horizonY);
       ctx.closePath();
       ctx.fill();
 
@@ -613,12 +625,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       ctx.strokeStyle = 'rgba(132, 204, 22, 0.4)';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(0, H * 0.45);
-      ctx.lineTo(W, H * 0.45);
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(W, horizonY);
       ctx.stroke();
 
       // 2. Athletic Running Track in Perspective
-      const horizonY = H * 0.45;
       const bottomY = H;
       const roadHorizonWidth = W * 0.28;
       const roadBottomWidth = W * 0.94;
@@ -630,8 +641,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       // Draw Main Road Surface
       ctx.fillStyle = roadGrad;
       ctx.beginPath();
-      ctx.moveTo(W / 2 - roadHorizonWidth / 2, horizonY);
-      ctx.lineTo(W / 2 + roadHorizonWidth / 2, horizonY);
+      ctx.moveTo(horizonCenterX - roadHorizonWidth / 2, horizonY);
+      ctx.lineTo(horizonCenterX + roadHorizonWidth / 2, horizonY);
       ctx.lineTo(W / 2 + roadBottomWidth / 2, bottomY);
       ctx.lineTo(W / 2 - roadBottomWidth / 2, bottomY);
       ctx.closePath();
@@ -641,9 +652,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       ctx.strokeStyle = '#84cc16';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(W / 2 - roadHorizonWidth / 2, horizonY);
+      ctx.moveTo(horizonCenterX - roadHorizonWidth / 2, horizonY);
       ctx.lineTo(W / 2 - roadBottomWidth / 2, bottomY);
-      ctx.moveTo(W / 2 + roadHorizonWidth / 2, horizonY);
+      ctx.moveTo(horizonCenterX + roadHorizonWidth / 2, horizonY);
       ctx.lineTo(W / 2 + roadBottomWidth / 2, bottomY);
       ctx.stroke();
 
@@ -653,11 +664,12 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       for (let zOffset = stripeOffset; zOffset < 400; zOffset += 50) {
         const normZ = zOffset / 400; // 0 (near) to 1 (far)
         const curY = bottomY - normZ * (bottomY - horizonY);
+        const curCenterX = W / 2 + normZ * (horizonCenterX - W / 2);
         const curWidth = roadBottomWidth - normZ * (roadBottomWidth - roadHorizonWidth);
         ctx.strokeStyle = `rgba(163, 230, 53, ${0.12 * (1 - normZ)})`;
         ctx.beginPath();
-        ctx.moveTo(W / 2 - curWidth / 2, curY);
-        ctx.lineTo(W / 2 + curWidth / 2, curY);
+        ctx.moveTo(curCenterX - curWidth / 2, curY);
+        ctx.lineTo(curCenterX + curWidth / 2, curY);
         ctx.stroke();
       }
 
@@ -668,13 +680,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
       // Left divider
       ctx.beginPath();
-      ctx.moveTo(W / 2 - roadHorizonWidth * 0.17, horizonY);
+      ctx.moveTo(horizonCenterX - roadHorizonWidth * 0.17, horizonY);
       ctx.lineTo(W / 2 - roadBottomWidth * 0.17, bottomY);
       ctx.stroke();
 
       // Right divider
       ctx.beginPath();
-      ctx.moveTo(W / 2 + roadHorizonWidth * 0.17, horizonY);
+      ctx.moveTo(horizonCenterX + roadHorizonWidth * 0.17, horizonY);
       ctx.lineTo(W / 2 + roadBottomWidth * 0.17, bottomY);
       ctx.stroke();
       ctx.setLineDash([]); // Reset dash
@@ -685,21 +697,22 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         const goalZ = (distToGoal / 120) * 100;
         const normZ = Math.max(0, Math.min(100, goalZ)) / 100;
         const archY = horizonY + (1 - normZ) * (bottomY - horizonY) - 50 * (1 - normZ);
+        const archCenterX = W / 2 + normZ * (horizonCenterX - W / 2);
         const archW = (roadHorizonWidth + (1 - normZ) * (roadBottomWidth - roadHorizonWidth)) * 1.1;
 
         // Finish Arch Pillars
         ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(W / 2 - archW / 2 - 10, archY - 60, 16, 90);
-        ctx.fillRect(W / 2 + archW / 2 - 6, archY - 60, 16, 90);
+        ctx.fillRect(archCenterX - archW / 2 - 10, archY - 60, 16, 90);
+        ctx.fillRect(archCenterX + archW / 2 - 6, archY - 60, 16, 90);
 
         // Checkered Arch Banner
         ctx.fillStyle = '#84cc16';
-        ctx.fillRect(W / 2 - archW / 2, archY - 70, archW, 28);
+        ctx.fillRect(archCenterX - archW / 2, archY - 70, archW, 28);
 
         ctx.fillStyle = '#0f1715';
         ctx.font = `bold ${Math.max(12, Math.round(18 * (1 - normZ)))}px sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText('🏁 FINISH GOAL 🏁', W / 2, archY - 50);
+        ctx.fillText('🏁 FINISH GOAL 🏁', archCenterX, archY - 50);
       }
 
       // 4. Render Spawned Entities (Sorted by Z descending for depth)
@@ -713,8 +726,9 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
         // Scale & Perspective Projection
         const progress = 1 - normZ; // 0 at horizon, 1 at bottom
         const curY = horizonY + Math.pow(progress, 1.4) * (bottomY - horizonY);
+        const curCenterX = W / 2 + normZ * (horizonCenterX - W / 2);
         const curRoadW = roadHorizonWidth + progress * (roadBottomWidth - roadHorizonWidth);
-        const laneX = W / 2 + (entity.lane * curRoadW) / 3;
+        const laneX = curCenterX + (entity.lane * curRoadW) / 3;
         const itemScale = 0.4 + progress * 0.9;
 
         ctx.save();
