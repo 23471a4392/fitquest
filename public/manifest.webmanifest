@@ -1,0 +1,48 @@
+{
+  "name": "FitQuest – Eat Smart, Run Strong",
+  "short_name": "FitQuest",
+  "description": "Gamified fitness, running simulation, sports nutrition database, and AI athletic coaching platform.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#84cc16",
+  "categories": ["health", "fitness", "sports", "games"],
+  "lang": "en",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Quick Run",
+      "short_name": "Run",
+      "description": "Start a new FitQuest running challenge",
+      "url": "/?action=play"
+    },
+    {
+      "name": "Nutrition Log",
+      "short_name": "Nutrition",
+      "description": "Explore sports nutrition database and swaps",
+      "url": "/?view=stats"
+    },
+    {
+      "name": "Leaderboard",
+      "short_name": "Ranks",
+      "description": "View top FitQuest athletes and scores",
+      "url": "/?view=leaderboard"
+    }
+  ]
+}
